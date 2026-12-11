@@ -1,0 +1,20 @@
+[project]
+name = "speedrun-tax"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "WilliamHan011202", email = "han.chang@northeastern.edu" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
+]
+
+[project.scripts]
+speedrun-tax = "speedrun_tax:main"
+
+[build-system]
+requires = ["uv_build>=0.12.16,<0.13.0"]
+build-backend = "uv_build"
