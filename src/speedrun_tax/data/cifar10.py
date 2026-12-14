@@ -4,7 +4,7 @@ import numpy as np
 import torch
 import torchvision
 
-DATA_ROOT = Path("data")  # repo root 기준 → 항상 repo root에서 `uv run`으로 실행
+DATA_ROOT = Path("data")  
 
 
 def load_raw(root: Path, train: bool) -> tuple[np.ndarray, np.ndarray]:
