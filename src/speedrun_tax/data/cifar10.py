@@ -4,7 +4,7 @@ import numpy as np
 import torch
 import torchvision
 
-DATA_ROOT = Path("data")  
+DATA_ROOT = Path("data")
 
 
 def load_raw(root: Path, train: bool) -> tuple[np.ndarray, np.ndarray]:

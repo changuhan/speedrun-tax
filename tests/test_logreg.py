@@ -49,7 +49,9 @@ def rel_error(a, n):
     Returns a Python float.  Hint: torch.maximum, .clamp_min, .max().item()
     """
     ### START CODE HERE ### (≈ 1 line)
-    return ((a - n).abs() / torch.maximum(a.abs(), n.abs()).clamp_min(1e-12)).max().item()
+    return (
+        ((a - n).abs() / torch.maximum(a.abs(), n.abs()).clamp_min(1e-12)).max().item()
+    )
     ### END CODE HERE ###
 
 
@@ -121,8 +123,7 @@ def test_softmax_loss_is_stable():
     """PROVIDED. Scores in the thousands must give a finite loss and finite dscores.
     Expected loss: 3500.0 (row 1 costs 2000, row 2 costs 5000)."""
     scores = torch.tensor(
-        [[1000.0, 0.0, -1000.0],
-         [-2000.0, 3000.0, 0.0]],
+        [[1000.0, 0.0, -1000.0], [-2000.0, 3000.0, 0.0]],
         dtype=torch.float64,
     )
     y = torch.tensor([2, 0])
@@ -194,5 +195,4 @@ def test_grads_match_autograd(tiny):
 
     assert rel_error(dx, X_ref.grad) < 1e-10
     assert rel_error(dw, W_ref.grad) < 1e-10
-    assert rel_error(db, b_ref.grad) < 1e-10
-    ### END CODE HERE ###
+    assert rel_error(db, b_ref.grad) < 1e-10  ### END CODE HERE ###
