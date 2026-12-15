@@ -1,0 +1,12 @@
+epoch 1/10  loss 2.2076
+epoch 2/10  loss 2.0833
+epoch 3/10  loss 2.0161
+epoch 4/10  loss 1.9679
+epoch 5/10  loss 1.9302
+epoch 6/10  loss 1.8992
+epoch 7/10  loss 1.8733
+epoch 8/10  loss 1.8510
+epoch 9/10  loss 1.8315
+epoch 10/10  loss 1.8143
+Train[:5000] 0.3862
+t_val 0.3752

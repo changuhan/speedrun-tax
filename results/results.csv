@@ -1,1 +1,4 @@
 run_id,date,git_commit,device,torch_version,arch,width,epochs,lr,batch_size,seed,eval_set,corruption,severity,tta,n,acc
+logreg-s0-20261215-191307,2026-12-15T19:13:07+09:00,0872a1c,cpu,2.15.0,logreg,,10,0.03,256,0,clean,,,off,10000,0.3323
+logreg-s0-20261215-191754,2026-12-15T19:17:54+09:00,0872a1c,cpu,2.15.0,logreg,,10,0.003,256,0,clean,,,off,10000,0.4053
+mlp256-s0-20261215-191806,2026-12-15T19:18:06+09:00,0872a1c,cpu,2.15.0,mlp,256,10,0.03,256,0,clean,,,off,10000,0.5164
