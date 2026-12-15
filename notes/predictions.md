@@ -26,5 +26,5 @@
 
 H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead of logistic regression, matching the gap on the clean test set (0.5164 vs. 0.4053 = 11.1 points). This hypothesis is motivated by the strong correlation between in-distribution and out-of-distribution generalization reported by Miller et al. (2021).
 - Test: for each model, the mean accuracy over its 10 CIFAR-10-C rows (2 corruptions x 5 severities). The gap supports H if it is between 9 and 13 points.
-- Result:
-- Verdict:
+- Result: mean over 10 C rows: logreg 0.3709, MLP 0.4605, gap 8.96 points (clean gap 11.1). By severity, fog gap 11.3, 9.7, 7.8, 4.7, 1.2; gaussian_noise gap stays 10.7–11.4.
+- Verdict: not supported. Did not expect underforming of the MLP on fog corruption.
