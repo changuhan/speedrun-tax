@@ -2,21 +2,29 @@
 
 ```
 ## YYYY-MM-DD - box name
-- Q:
-- Prediction:
+- H: what I expect, with a number, and why
+- Test: the run or number that decides it
 - Result:
-- Lesson:
+- Verdict: supported or wrong, in one line
 ```
 
 ## 2026-12-14 - CIFAR-10-C check
 
-- Q: Are `labels[:10000]` the same as the CIFAR-10 test labels? If yes, what does that mean?
-- Prediction: Yes CIFAR-10-C and CIFAR-10 are basically same label with just different permuted data
+- H: The CIFAR-10-C labels are the CIFAR-10 test labels in the same order, so each severity block is the same test set with only the images changed.
+- Test: compare `labels[:10000]` with the test labels, and block 1 with block 2.
 - Result: fog: (50000, 32, 32, 3) uint8 | labels: (50000,) uint8 | y_test: int64, labels[:10000] == y_test: True, block 1 == block 2: True
+- Verdict: supported. Each block of 10,000 rows is the test set at one severity.
 
 ## 2026-12-15 - Logistic regression on CIFAR-10
 
-- Q: What clean test accuracy will logistic regression get on raw pixels, and why?
-- Prediction: Around 10% since the modle has to guess in the 10 different labels
-- Result: logreg	lr: 0.003	test_acc: 0.4053	val_acc: 0.3996
+- H: Logistic regression on raw pixels will get about 10% clean test accuracy, because the model has to guess among 10 labels.
+- Test: clean test accuracy of the logreg ladder run (lr picked on val).
+- Result: logreg, lr 0.003: test acc 0.4053, val acc 0.3996 (run logreg-s0-20261215-191754)
+- Verdict: wrong by about 30 points. 10% is chance, what the untrained model gets; after training the model is far above chance.
 
+## 2026-12-15 - CIFAR-10-C v0: MLP vs logreg
+
+H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead of logistic regression, matching the gap on the clean test set (0.5164 vs. 0.4053 = 11.1 points). This hypothesis is motivated by the strong correlation between in-distribution and out-of-distribution generalization reported by Miller et al. (2021).
+- Test: for each model, the mean accuracy over its 10 CIFAR-10-C rows (2 corruptions x 5 severities). The gap supports H if it is between 9 and 13 points.
+- Result:
+- Verdict:
