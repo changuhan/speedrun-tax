@@ -9,6 +9,12 @@ from pathlib import Path
 import torch
 
 from speedrun_tax.data.cifar10 import load_cifar10
+from speedrun_tax.eval.corruptions import (
+    CORRUPTIONS_V0,
+    SEVERITIES,
+    corruption_accuracy,
+    load_corruption,
+)
 from speedrun_tax.models.logreg import SoftmaxRegression
 from speedrun_tax.models.mlp import MLP
 from speedrun_tax.train import (
@@ -16,13 +22,6 @@ from speedrun_tax.train import (
     sgd_train,
     split_train_val,
     train_torch,
-)
-
-from speedrun_tax.eval.corruptions import (
-    CORRUPTIONS_V0,
-    SEVERITIES,
-    corruption_accuracy,
-    load_corruption,
 )
 
 RESULTS = Path("results/results.csv")
@@ -110,7 +109,7 @@ def main() -> None:
             for severity in SEVERITIES:
                 ### START CODE HERE ### (≈ 3 lines)
                 # 1. c_acc = accuracy of model on this corruption and severity
-                c_acc = corruption_accuracy(x_c, y_c, severity=severity)
+                c_acc = corruption_accuracy(model, x_c, y_c, severity=severity)
                 append_row({
                     **row,
                     "eval_set": "cifar10c",
