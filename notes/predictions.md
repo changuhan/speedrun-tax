@@ -28,3 +28,9 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 - Test: for each model, the mean accuracy over its 10 CIFAR-10-C rows (2 corruptions x 5 severities). The gap supports H if it is between 9 and 13 points.
 - Result: mean over 10 C rows: logreg 0.3709, MLP 0.4605, gap 8.96 points (clean gap 11.1). By severity, fog gap 11.3, 9.7, 7.8, 4.7, 1.2; gaussian_noise gap stays 10.7–11.4.
 - Verdict: not supported. Did not expect underforming of the MLP on fog corruption.
+
+## 2026-12-15 - MLP width 64 and 1024
+
+- H: none. I forgot to write one before the run, so the lines below are observations, not a test.
+- Result: clean test acc 0.4963 (w64), 0.5164 (w256), 0.5229 (w1024). Fog severity 5 drop: 22.6, 23.7, 24.1 points; gaussian_noise severity 5 drop: 0.3, 1.0, 1.4 points.
+- Verdict: no test. Wider MLPs gain little clean accuracy (+0.7 points from 256 to 1024) and lose slightly more under heavy fog.
