@@ -18,6 +18,13 @@ from speedrun_tax.train import (
     train_torch,
 )
 
+from speedrun_tax.eval.corruptions import (
+    CORRUPTIONS_V0,
+    SEVERITIES,
+    corruption_accuracy,
+    load_corruption,
+)
+
 RESULTS = Path("results/results.csv")
 FIELDS = ["run_id", "date", "git_commit", "device", "torch_version", "arch", "width", "epochs", "lr",
           "batch_size", "seed", "eval_set", "corruption", "severity", "tta", "n", "acc"]
@@ -97,7 +104,23 @@ def main() -> None:
         }
         append_row(row)
         print(row)
-    ### END CODE HERE ###
+        # CIFAR-10-C v0: the same model on fog and gaussian_noise, severity 1-5, one row each
+        for name in CORRUPTIONS_V0:
+            x_c, y_c = load_corruption(name, data["mean"], data["std"])
+            for severity in SEVERITIES:
+                ### START CODE HERE ### (≈ 3 lines)
+                # 1. c_acc = accuracy of model on this corruption and severity
+                c_acc = corruption_accuracy(x_c, y_c, severity=severity)
+                append_row({
+                    **row,
+                    "eval_set": "cifar10c",
+                    "corruption": name,
+                    "severity": severity,
+                    "n": len(y_c) // 5,
+                    "acc": round(c_acc, 4)
+                })
+                print(f"{name} | severity {severity} | accuracy: {c_acc:.4f}")
+                ### END CODE HERE ###
 
 
 if __name__ == "__main__":
