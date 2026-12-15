@@ -12,7 +12,7 @@ After you finish each function, run the smoke checks at the bottom (from the rep
 """
 
 import torch
-
+import torch.nn.functional as F
 
 def split_train_val(
     x: torch.Tensor, y: torch.Tensor, n_val: int = 5000, seed: int = 0
@@ -37,6 +37,37 @@ def split_train_val(
     return x_tr, y_tr, x_val, y_val
 
 
+def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, verbose=True):
+    """Same loop as sgd_train; autograd computes the gradients, torch.optim updates."""
+    g = torch.Generator().manual_seed(seed)
+    opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=momentum)
+    n = x.shape[0]
+    history = []
+    model.train()
+    for epoch in range(epochs):
+        perm = torch.randperm(n, generator=g)
+        total = 0.0
+        for i in range(0, n, batch_size):
+            idx = perm[i:i + batch_size]
+            ### START CODE HERE ### (≈ 5 lines)
+            # 1. logits from the model on x[idx]
+            logits = model(x[idx])
+            # 2. mean cross-entropy loss against y[idx]   (F.cross_entropy)
+            loss = F.cross_entropy(logits, y[idx])
+            # 3. clear the old gradients                   (opt.zero_grad())
+            opt.zero_grad()
+            # 4. backprop: fill every p.grad               (loss.backward())
+            loss.backward()
+            # 5. one optimizer step                        (opt.step())
+            opt.step()
+            ### END CODE HERE ###
+            total += loss.item() * len(idx)
+        history.append(total / n)
+        if verbose:
+            print(f"epoch {epoch + 1}/{epochs}  loss {history[-1]:.4f}")
+    return history
+
+@torch.no_grad()
 def evaluate_accuracy(
     model, x: torch.Tensor, y: torch.Tensor, batch_size: int = 1000
 ) -> float:
@@ -126,6 +157,7 @@ class _Recorder:
     def loss(self, xb, yb):
         self.seen.append(xb.clone())
         return torch.tensor(float(len(xb))), {}
+
 
 
 def _smoke_check() -> None:
