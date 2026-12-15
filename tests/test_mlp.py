@@ -5,6 +5,7 @@ import torch.nn.functional as F
 
 from speedrun_tax.models.mlp import MLP
 
+
 def test_output_shape():
     model = MLP(hidden_dim=32)
     assert model(torch.randn(4, 3, 32, 32)).shape == (4, 10)

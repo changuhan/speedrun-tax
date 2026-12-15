@@ -2,7 +2,12 @@ import numpy as np
 import pytest
 import torch
 
-from speedrun_tax.data.cifar10 import DATA_ROOT, channel_mean_std, load_cifar10, to_float_chw
+from speedrun_tax.data.cifar10 import (
+    DATA_ROOT,
+    channel_mean_std,
+    load_cifar10,
+    to_float_chw,
+)
 
 needs_data = pytest.mark.skipif(
     not (DATA_ROOT / "cifar-10-batches-py").exists(),

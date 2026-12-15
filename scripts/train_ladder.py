@@ -11,7 +11,12 @@ import torch
 from speedrun_tax.data.cifar10 import load_cifar10
 from speedrun_tax.models.logreg import SoftmaxRegression
 from speedrun_tax.models.mlp import MLP
-from speedrun_tax.train import evaluate_accuracy, sgd_train, split_train_val, train_torch
+from speedrun_tax.train import (
+    evaluate_accuracy,
+    sgd_train,
+    split_train_val,
+    train_torch,
+)
 
 RESULTS = Path("results/results.csv")
 FIELDS = ["run_id", "date", "git_commit", "device", "torch_version", "arch", "width", "epochs", "lr",
@@ -25,9 +30,15 @@ def append_row(row: dict) -> None:
 
 
 def git_commit() -> str:
-    """PROVIDED. Short hash of the code that ran; ends in -dirty if there were uncommitted changes."""
-    out = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True)
-    return out.stdout.strip()
+    """PROVIDED. Short hash of the code that ran; ends in -dirty if the code had uncommitted changes.
+
+    Only code counts (src, scripts, pyproject.toml, uv.lock), not results files, which change on every run.
+    """
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
+                          capture_output=True, text=True, check=False).stdout.strip()
+    changed = subprocess.run(["git", "status", "--porcelain", "--", "src", "scripts", "pyproject.toml", "uv.lock"],
+                             capture_output=True, text=True, check=False).stdout.strip()
+    return head + ("-dirty" if changed else "")
 
 
 def main() -> None:
@@ -62,8 +73,8 @@ def main() -> None:
     # 5. if args.final: test accuracy on data["x_test"], data["y_test"]; append_row({...}) with every FIELDS key
     #    (eval_set "clean", corruption "", severity "", tta "off", n 10000, width "" for logreg); print the row
     if args.final:
-        acc = evaluate_accuracy(model, x_tr, y_tr) # test accuracy: the same call as step 4, on data["x_test"], data["y_test"]
-        now = datetime.now()
+        acc = evaluate_accuracy(model, data["x_test"], data["y_test"]) # test accuracy: the same call as step 4, on data["x_test"], data["y_test"]
+        now = datetime.now().astimezone()
         width = args.width if args.arch == "mlp" else ""  # logreg has no hidden layer
         row = {
             "run_id": f"{args.arch}{width}-s{args.seed}-{now:%Y%m%d-%H%M%S}",  # e.g. mlp256-s0-20261215-173012

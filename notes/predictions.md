@@ -18,5 +18,5 @@
 
 - Q: What clean test accuracy will logistic regression get on raw pixels, and why?
 - Prediction: Around 10% since the modle has to guess in the 10 different labels
-- Result: epoch losses: [2.119, 1.934, 1.864] 
+- Result: 
 

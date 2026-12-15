@@ -14,6 +14,7 @@ After you finish each function, run the smoke checks at the bottom (from the rep
 import torch
 import torch.nn.functional as F
 
+
 def split_train_val(
     x: torch.Tensor, y: torch.Tensor, n_val: int = 5000, seed: int = 0
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
