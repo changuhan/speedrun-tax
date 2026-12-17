@@ -17,6 +17,7 @@ from speedrun_tax.eval.corruptions import (
 )
 from speedrun_tax.models.logreg import SoftmaxRegression
 from speedrun_tax.models.mlp import MLP
+from speedrun_tax.models.conv import SimpleConv
 from speedrun_tax.train import (
     evaluate_accuracy,
     sgd_train,
@@ -49,8 +50,8 @@ def git_commit() -> str:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--arch", choices=["logreg", "mlp"], required=True)
-    p.add_argument("--width", type=int, default=256)
+    p.add_argument("--arch", choices=["logreg", "mlp", "conv"], required=True)
+    p.add_argument("--width", type=int, default=256, help="MLP: hidden units; conv: base channels")
     p.add_argument("--epochs", type=int, default=10)
     p.add_argument("--lr", type=float, required=True)
     p.add_argument("--batch-size", type=int, default=256)
@@ -69,9 +70,15 @@ def main() -> None:
         model = SoftmaxRegression(3 * 32 * 32, 10, seed=args.seed)
         sgd_train(model, x_tr, y_tr, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size, seed=args.seed, verbose=True)
     else:
-        model = MLP(hidden_dim=args.width)
+        if args.arch == 'mlp':
+            model = MLP(hidden_dim=args.width)
+
+        elif args.arch == 'conv':
+            model = SimpleConv(base=args.width)
+
         train_torch(model, x_tr, y_tr, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size, seed=args.seed, verbose=True)
-    # 3. train with the same epochs, lr, batch_size, seed: logreg -> sgd_train, mlp -> train_torch
+
+    # 3. train with the same epochs, lr, batch_size, seed: logreg -> sgd_train, mlp -> train_torch, conv -> train_torch
     # 4. print val accuracy (and train accuracy on x_tr[:5000])
     print(f"Train[:5000] {evaluate_accuracy(model, x_tr[:5000], y_tr[:5000], batch_size=1000)}")
     print(f"t_val {evaluate_accuracy(model, x_val, y_val, batch_size=1000)}")
@@ -81,7 +88,7 @@ def main() -> None:
     if args.final:
         acc = evaluate_accuracy(model, data["x_test"], data["y_test"]) # test accuracy: the same call as step 4, on data["x_test"], data["y_test"]
         now = datetime.now().astimezone()
-        width = args.width if args.arch == "mlp" else ""  # logreg has no hidden layer
+        width = args.width if args.arch == "mlp" or args.arch == "conv" else ""  # logreg has no hidden layer
         row = {
             "run_id": f"{args.arch}{width}-s{args.seed}-{now:%Y%m%d-%H%M%S}",  # e.g. mlp256-s0-20261215-173012
             "date": now.isoformat(timespec="seconds"),
