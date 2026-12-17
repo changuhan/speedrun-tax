@@ -1,4 +1,4 @@
-"""PROVIDED. Accuracy on the line: one probit fit per (corruption, severity), a scatter, and ER for test models.
+"""Accuracy on the line: one probit fit per (corruption, severity), a scatter, and ER for test models.
 
 Run from the repo root:
     uv run python scripts/plot_probit.py                   # every usable run goes into the fit

@@ -2,9 +2,6 @@
 
 One line per (corruption, severity). Everything comes from results/results.csv:
 a run is one trained model (one run_id). Its clean row gives x, its cifar10c rows give y.
-
-After you finish each function, run the tests (from the repo root):
-    uv run pytest tests/test_probit.py
 """
 
 import csv
@@ -18,7 +15,7 @@ CONFIG_KEYS = ("arch", "width", "epochs", "lr", "batch_size", "seed")
 
 
 def probit(p):
-    """PROVIDED. Inverse of the standard normal CDF: 0.5 -> 0, 0.8413 -> 1.0. Works on floats and arrays."""
+    """Inverse of the standard normal CDF: 0.5 -> 0, 0.8413 -> 1.0. Works on floats and arrays."""
     return norm.ppf(p)
 
 
@@ -87,6 +84,7 @@ def load_runs(path: Path = RESULTS) -> dict[str, dict]:
         for run_id, run in usable.values()
     }
 
+
 def fit_line(x, y) -> tuple[float, float, float]:
     """Least-squares line y = intercept + slope * x. Returns (slope, intercept, r) as Python floats."""
     slope, intercept = np.polyfit(x, y, deg=1)
@@ -126,20 +124,14 @@ def fit_all(runs: dict[str, dict]) -> list[dict]:
 def predict_shift_acc(fit: dict, clean_acc: float) -> float:
     """Shift accuracy the line expects at this clean accuracy: into probit space, along the line, back out.
 
-    fit is one dict from fit_all (it has "slope" and "intercept"). Return a Python float.
+    fit is one dict from fit_all (it has "slope" and "intercept").
     """
-    ### START CODE HERE ### (≈ 1 line)
-    # norm.cdf is the way back out of probit space (the inverse of norm.ppf).
     return float(norm.cdf(
         fit["slope"] * norm.ppf(clean_acc) + fit["intercept"]
     ))
-    ### END CODE HERE ###
 
 
 def effective_robustness(fit: dict, clean_acc: float, shift_acc: float) -> float:
     """ER = actual shift accuracy - what the line predicts. Below the line (a robustness tax) is negative."""
-    ### START CODE HERE ### (≈ 1 line)
-    ### END CODE HERE ###
     ER = float(shift_acc - predict_shift_acc(fit, clean_acc))
     return ER
-    # Why judge a model against the line, and not by its own drop (clean_acc - shift_acc)? ____

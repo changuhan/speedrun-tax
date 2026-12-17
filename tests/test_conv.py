@@ -12,7 +12,7 @@ def test_output_shape():
 
 
 def test_parameter_count():
-    # check these two numbers by hand before you run the test (Box 2's calculation, applied to every layer)
+    # conv1 28b + conv2 (18b^2 + 2b) + linear (1280b + 10) = 18b^2 + 1310b + 10
     for base, expected in [(32, 60_362), (16, 25_578)]:
         n = sum(p.numel() for p in SimpleConv(base=base).parameters())
         assert n == expected, f"base={base}: {n} parameters, expected {expected}"

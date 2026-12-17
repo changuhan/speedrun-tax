@@ -6,12 +6,9 @@ It is the 10,000 test images five times over, one block per severity:
     rows 10000-19999 = severity 2
     ...
     rows 40000-49999 = severity 5 (strongest)
-labels.npy (50000,) is the test labels repeated five times (checked on 12-14 in scripts/check_cifar10c.py).
+labels.npy (50000,) is the test labels repeated five times (checked in scripts/check_cifar10c.py).
 
-v0 uses the two corruptions unpacked so far: fog and gaussian_noise.
-
-After you finish each function, run the tests (from the repo root):
-    uv run pytest tests/test_corruptions.py
+CORRUPTIONS_V0 lists the corruptions used so far: fog and gaussian_noise.
 """
 
 from pathlib import Path
@@ -38,10 +35,7 @@ def load_corruption(
     - root: folder that holds <name>.npy and labels.npy
 
     Returns: x (50000, 3, 32, 32) float32 normalized, y (50000,) int64
-
-    Hint: load_cifar10() in data/cifar10.py does the same steps for the clean test set.
     """
-
     images, labels = np.load(root / f"{name}.npy"), np.load(root / "labels.npy")
     x_float = to_float_chw(images)
     x = normalize(x_float, mean, std)
@@ -57,8 +51,6 @@ def severity_slice(
 
     Example with 50,000 rows (n = 10,000): severity 1 -> rows [0, 10000), severity 3 -> rows [20000, 30000).
     """
-    ### START CODE HERE ### (≈ 3 lines)
-    # 1. n = number of rows in one block
     n = len(x) // 5
     start = (severity - 1) * n
     x = x[start : start + n]
@@ -71,8 +63,5 @@ def corruption_accuracy(
     model, x: torch.Tensor, y: torch.Tensor, severity: int
 ) -> float:
     """Accuracy of model on one severity block of one corruption (10,000 images for the real files)."""
-    ### START CODE HERE ### (≈ 2 lines)
-    # Use the two functions you already have: severity_slice, then evaluate_accuracy.
     x_s, y_s = severity_slice(x, y, severity=severity)
     return evaluate_accuracy(model, x_s, y_s, batch_size=1000)
-    ### END CODE HERE ###

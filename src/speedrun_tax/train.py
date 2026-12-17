@@ -1,13 +1,13 @@
-"""Mini-batch SGD for the hand-written models in speedrun_tax.models.
+"""Training loops and accuracy evaluation.
 
-Any model works here if it has three things:
+sgd_train works with any model that has three things:
     model.params        dict[str, Tensor]   the numbers that SGD changes
     model.loss(X, y)    -> (loss, grads)    forward + backward in one call
     model(X)            -> logits (N, K)    used only for evaluation
 
-SoftmaxRegression has all three, and the MLP will too, so this file is written once.
+SoftmaxRegression has all three. nn.Module models (MLP, SimpleConv) use train_torch.
 
-After you finish each function, run the smoke checks at the bottom (from the repo root):
+Sanity checks on real data (from the repo root):
     uv run python -m speedrun_tax.train
 """
 
@@ -27,10 +27,7 @@ def split_train_val(
     - seed: the same seed must give the same split in every run
 
     Returns: x_tr (N - n_val, 3, 32, 32), y_tr (N - n_val,), x_val (n_val, 3, 32, 32), y_val (n_val,)
-
-    Hint: torch.Generator().manual_seed(seed) and torch.randperm(N, generator=...)
     """
-
     g = torch.Generator().manual_seed(seed)
     perm = torch.randperm(x.shape[0], generator=g)
     x_tr, y_tr = x[perm[n_val:]], y[perm[n_val:]]
@@ -50,23 +47,17 @@ def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, ve
         total = 0.0
         for i in range(0, n, batch_size):
             idx = perm[i:i + batch_size]
-            ### START CODE HERE ### (≈ 5 lines)
-            # 1. logits from the model on x[idx]
             logits = model(x[idx])
-            # 2. mean cross-entropy loss against y[idx]   (F.cross_entropy)
             loss = F.cross_entropy(logits, y[idx])
-            # 3. clear the old gradients                   (opt.zero_grad())
             opt.zero_grad()
-            # 4. backprop: fill every p.grad               (loss.backward())
             loss.backward()
-            # 5. one optimizer step                        (opt.step())
             opt.step()
-            ### END CODE HERE ###
             total += loss.item() * len(idx)
         history.append(total / n)
         if verbose:
             print(f"epoch {epoch + 1}/{epochs}  loss {history[-1]:.4f}")
     return history
+
 
 @torch.no_grad()
 def evaluate_accuracy(
@@ -81,8 +72,6 @@ def evaluate_accuracy(
       so we never push everything through at once.
 
     Returns: accuracy as a Python float between 0 and 1
-
-    Hint: logits.argmax(dim=1) gives the predicted class of each row; (pred == yb).sum().item()
     """
     counter = 0
     n = x.shape[0]
@@ -112,7 +101,7 @@ def sgd_train(
     Inputs:
     - model: anything with model.params (dict) and model.loss(X, y) -> (loss, grads)
     - x: (N, 3, 32, 32), y: (N,)
-    - epochs, lr, batch_size: keyword-only (the * in the signature), so they can't be mixed up
+    - epochs, lr, batch_size: keyword-only
     - seed: controls the shuffling order
     - verbose: print the loss after every epoch
 
@@ -132,9 +121,9 @@ def sgd_train(
         total = 0.0
         for i in range(0, n, batch_size):
             idx = perm[i : i + batch_size]
-            loss, grade = model.loss(x[idx], y[idx])
+            loss, grads = model.loss(x[idx], y[idx])
             for k in model.params:
-                model.params[k] -= lr * grade[k]
+                model.params[k] -= lr * grads[k]
             total += loss.item() * len(idx)
 
         history.append(total / n)
@@ -145,7 +134,7 @@ def sgd_train(
 
 
 class _Recorder:
-    """PROVIDED. A fake model for checking the loop itself.
+    """A fake model for checking the loop itself.
 
     Its "images" are just their index numbers. It remembers every batch it sees,
     and its loss is simply the batch size, so we can test how the loop averages.
@@ -160,12 +149,8 @@ class _Recorder:
         return torch.tensor(float(len(xb))), {}
 
 
-
 def _smoke_check() -> None:
-    """PROVIDED. Checks each function in the order you write them.
-
-    Run from the repo root:  uv run python -m speedrun_tax.train
-    """
+    """Sanity checks on real CIFAR-10. Run from the repo root: uv run python -m speedrun_tax.train"""
     from speedrun_tax.data.cifar10 import load_cifar10
     from speedrun_tax.models.logreg import SoftmaxRegression
 
@@ -173,54 +158,42 @@ def _smoke_check() -> None:
     x, y = data["x_train"], data["y_train"]
 
     # a) split_train_val
-    try:
-        x_tr, y_tr, x_val, y_val = split_train_val(x, y, n_val=5000, seed=0)
-    except NotImplementedError:
-        print("a) split_train_val: not written yet")
-        return
+    x_tr, y_tr, x_val, y_val = split_train_val(x, y, n_val=5000, seed=0)
     idx = torch.arange(len(x))
     tr_i, _, val_i, _ = split_train_val(idx, idx, n_val=5000, seed=0)
     tr_j, _, val_j, _ = split_train_val(idx, idx, n_val=5000, seed=0)
     counts = torch.bincount(y_tr, minlength=10) + torch.bincount(y_val, minlength=10)
-    print(f"a) sizes: {len(x_tr)} train / {len(x_val)} val   (want 45000 / 5000)")
+    print(f"a) sizes: {len(x_tr)} train / {len(x_val)} val   (expected 45000 / 5000)")
     print(
-        f"   val images per class: {torch.bincount(y_val, minlength=10).tolist()}   (want about 500 each)"
+        f"   val images per class: {torch.bincount(y_val, minlength=10).tolist()}   (expected about 500 each)"
     )
     print(
-        f"   no image in both parts: {len(set(tr_i.tolist()) & set(val_i.tolist())) == 0}   (want True)"
+        f"   no image in both parts: {len(set(tr_i.tolist()) & set(val_i.tolist())) == 0}   (expected True)"
     )
     print(
-        f"   label counts add up: {torch.equal(counts, torch.bincount(y, minlength=10))}   (want True)"
+        f"   label counts add up: {torch.equal(counts, torch.bincount(y, minlength=10))}   (expected True)"
     )
     print(
-        f"   same seed, same split: {torch.equal(tr_i, tr_j) and torch.equal(val_i, val_j)}   (want True)"
+        f"   same seed, same split: {torch.equal(tr_i, tr_j) and torch.equal(val_i, val_j)}   (expected True)"
     )
 
     # b) evaluate_accuracy, on a model that has not learned anything yet
     model = SoftmaxRegression(input_dim=3 * 32 * 32, num_classes=10, seed=0)
-    try:
-        acc = evaluate_accuracy(model, x_val, y_val)
-    except NotImplementedError:
-        print("b) evaluate_accuracy: not written yet")
-        return
+    acc = evaluate_accuracy(model, x_val, y_val)
     print(
-        f"b) untrained val accuracy: {acc:.3f}   (want about 0.10: one guess out of 10 classes)"
+        f"b) untrained val accuracy: {acc:.3f}   (expected about 0.10: one guess out of 10 classes)"
     )
 
     # c) sgd_train on 2,000 real images
     first_loss, _ = model.loss(x_tr[:256], y_tr[:256])
     print(
-        f"c) loss before training: {first_loss.item():.3f}   (want about 2.30 = ln 10)"
+        f"c) loss before training: {first_loss.item():.3f}   (expected about 2.30 = ln 10)"
     )
-    try:
-        history = sgd_train(
-            model, x_tr[:2000], y_tr[:2000], epochs=3, lr=1e-2, batch_size=256, seed=0
-        )
-    except NotImplementedError:
-        print("c) sgd_train: not written yet")
-        return
+    history = sgd_train(
+        model, x_tr[:2000], y_tr[:2000], epochs=3, lr=1e-2, batch_size=256, seed=0
+    )
     print(
-        f"   epoch losses: {[round(v, 3) for v in history]}   (want 3 numbers, going down)"
+        f"   epoch losses: {[round(v, 3) for v in history]}   (expected 3 numbers, going down)"
     )
 
     # d) the loop itself, with the fake model
@@ -232,14 +205,14 @@ def _smoke_check() -> None:
     half = len(rec.seen) // 2
     e1, e2 = torch.cat(rec.seen[:half]), torch.cat(rec.seen[half:])
     print(
-        f"d) every image once per epoch: {sorted(e1.tolist()) == list(range(1000)) == sorted(e2.tolist())}   (want True)"
+        f"d) every image once per epoch: {sorted(e1.tolist()) == list(range(1000)) == sorted(e2.tolist())}   (expected True)"
     )
-    print(f"   new order every epoch: {not torch.equal(e1, e2)}   (want True)")
+    print(f"   new order every epoch: {not torch.equal(e1, e2)}   (expected True)")
     print(
-        f"   epoch loss weighted by batch size: {abs(hist[0] - 250.432) < 1e-6}   (want True)"
+        f"   epoch loss weighted by batch size: {abs(hist[0] - 250.432) < 1e-6}   (expected True)"
     )
 
-    print("Done. Next: overfit 200 images (Step 2).")
+    print("Done.")
 
 
 if __name__ == "__main__":
