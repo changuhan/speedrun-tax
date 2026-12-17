@@ -34,3 +34,11 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 - H: none. I forgot to write one before the run, so the lines below are observations, not a test.
 - Result: clean test acc 0.4963 (w64), 0.5164 (w256), 0.5229 (w1024). Fog severity 5 drop: 22.6, 23.7, 24.1 points; gaussian_noise severity 5 drop: 0.3, 1.0, 1.4 points.
 - Verdict: no test. Wider MLPs gain little clean accuracy (+0.7 points from 256 to 1024) and lose slightly more under heavy fog.
+
+## 2026-12-17 - Conv32 against the 4-model line
+
+- H: Against the line fit on logreg + 3 MLPs, conv32 will fall above the line on fog at severities 2–5, because fog is smooth, so local edges partly survive, while the MLPs and logreg compare raw pixel values that fog shifts everywhere.
+  On gaussian_noise. it will fall below the line at every severity, because a 3x3 filter adds up only 27 values, so pixel noise does not cancel the way it does in a 3,072-pixel weighted sum.
+- Test: ER per (corruption, severity) from `plot_probit.py --test-arch conv`. |ER| < 2 points counts as "on the line". Fog part supported if ER ≥ +2 on at least 3 of severities 2–5. Noise part supported if the chosen option holds on at least 3 of 5 severities.
+- Result: (after the run)
+- Verdict: (after the run)
