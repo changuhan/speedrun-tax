@@ -33,3 +33,16 @@ Chosen: logreg lr = 0.003, mlp256 lr = 0.03. Neither is at the edge of the grid,
 | mlp1024 | 0.1 | 0.4886 | 1.1478 |
 
 Chosen: mlp64 lr = 0.03, mlp1024 lr = 0.03. Neither is at the edge. For mlp64, 0.03 and 0.1 are 0.24 points apart, a tie; the rule picks 0.03
+
+## conv32, 2026-12-17
+
+| arch | lr | val acc | last epoch loss |
+| --- | --- | --- | --- |
+| conv32 | 0.001 | 0.3592 | 1.8457 |
+| conv32 | 0.003 | 0.4672 | 1.5206 |
+| conv32 | 0.01 | 0.5676 | 1.2093 |
+| conv32 | 0.03 | 0.6404 | 0.9596 |
+| conv32 | 0.1 | 0.6828 | 0.7421 |
+| conv32 | 0.3 | 0.6564 | 0.8225 |
+
+Chosen: conv32 lr = 0.1. In the first grid (0.001–0.1), 0.1 was at the edge, so I ran one more step, 0.3. It was lower (0.6564 vs 0.6828), so 0.1 stays.
