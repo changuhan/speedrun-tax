@@ -13,6 +13,7 @@ Sanity checks on real data (from the repo root):
 
 import torch
 import torch.nn.functional as F
+import torch.nn as nn
 
 
 def split_train_val(
@@ -73,17 +74,26 @@ def evaluate_accuracy(
 
     Returns: accuracy as a Python float between 0 and 1
     """
-    counter = 0
-    n = x.shape[0]
+    is_module = isinstance(model, nn.Module)
 
-    for i in range(0, n, batch_size):
-        xb = x[i : i + batch_size]
-        yb = y[i : i + batch_size]
-        logits = model(xb)
-        pred = logits.argmax(dim=1)
-        counter += (pred == yb).sum().item()
-    return counter / n
+    if is_module:
+        was_training = model.training
+        model.eval()
 
+    try:
+        counter = 0
+        n = x.shape[0]
+        for i in range(0, n, batch_size):
+            xb = x[i : i + batch_size]
+            yb = y[i : i + batch_size]
+            logits = model(xb)
+            pred = logits.argmax(dim=1)
+            counter += (pred == yb).sum().item()
+        return counter / n
+
+    finally:
+        if is_module:
+            model.train(was_training)
 
 def sgd_train(
     model,
