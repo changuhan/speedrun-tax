@@ -42,3 +42,7 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 - Test: ER per (corruption, severity) from `plot_probit.py --test-arch conv`. |ER| < 2 points counts as "on the line". Fog part supported if ER ≥ +2 on at least 3 of severities 2–5. Noise part supported if the chosen option holds on at least 3 of 5 severities.
 - Result: conv32 clean 0.6869. ER (points) fog s1–s5: +0.03, +1.19, +1.14, +4.72, +5.52; gaussian_noise s1–s5: −1.14, −3.44, −8.87, −11.14, −13.76.
 - Verdict: fog part not supported (ER ≥ +2 at 2 of 4; s2 and s3 are inside ±2). Noise part supported (ER ≤ −2 at 4 of 5), but s1 is on the line (−1.14), so "every severity" is wrong at s1. "The chosen option" in Test is ER ≤ −2, picked before the final run.
+
+## 2026-12-20 - Logreg smoke run with a checkpoint
+- H: The logreg run (lr 0.003, 10 epochs, batch 256, seed 0) will match the last clean run with these settings (logreg-s0-20261215-204829): 0.4053 on the clean test set and the same 10 CIFAR-10-C accuracies, because neither build changes how logreg is trained or scored. SoftmaxRegression is not an nn.Module, so evaluate_accuracy skips the mode switch, and save_checkpoint only reads the weights.
+- Test:
