@@ -8,6 +8,7 @@ from pathlib import Path
 
 import torch
 
+from speedrun_tax.checkpoint import save_checkpoint
 from speedrun_tax.data.cifar10 import load_cifar10
 from speedrun_tax.eval.corruptions import (
     CORRUPTIONS_V0,
@@ -26,6 +27,7 @@ from speedrun_tax.train import (
 )
 
 RESULTS = Path("results/results.csv")
+CHECKPOINT = Path("checkpoints")
 FIELDS = ["run_id", "date", "git_commit", "device", "torch_version", "arch", "width", "epochs", "lr",
           "batch_size", "seed", "eval_set", "corruption", "severity", "tta", "n", "acc"]
 
@@ -102,6 +104,13 @@ def main() -> None:
         }
         append_row(row)
         print(row)
+        keys = ["run_id", "git_commit", "arch", "width", "epochs", "lr", "seed"]
+        meta = {k: row[k] for k in keys}
+        path = CHECKPOINT / f"{row['run_id']}.pt"
+        save_checkpoint(model, path, meta)
+        print(f"saved checkpoint: {path}")
+
+        
         # CIFAR-10-C v0: the same model on fog and gaussian_noise, severity 1-5, one row each
         for name in CORRUPTIONS_V0:
             x_c, y_c = load_corruption(name, data["mean"], data["std"])
