@@ -8,7 +8,7 @@ It is the 10,000 test images five times over, one block per severity:
     rows 40000-49999 = severity 5 (strongest)
 labels.npy (50000,) is the test labels repeated five times (checked in scripts/check_cifar10c.py).
 
-CORRUPTIONS_BENCHMARK: the 15 benchmark corruptions (noise, blur, weather, digital)uv run ruff check src scripts tests.
+CORRUPTIONS_BENCHMARK: the 15 benchmark corruptions (noise, blur, weather, digital)
 CORRUPTIONS_EXTRA: 4 more files in the download, for validation; kept apart from the benchmark.
 CORRUPTIONS_ALL: both lists, 19 names; evaluate_all scores a model on all of them.
 CORRUPTIONS_V0: the two used in week 1 (fog and gaussian_noise).
