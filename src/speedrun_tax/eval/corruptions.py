@@ -20,6 +20,30 @@ from speedrun_tax.data.cifar10 import normalize, to_float_chw
 from speedrun_tax.train import evaluate_accuracy
 
 C_ROOT = Path("data/CIFAR-10-C")
+CORRUPTIONS_BENCHMARK = [
+    # noise
+    "gaussian_noise",
+    "shot_noise",
+    "impulse_noise",
+    # blur
+    "defocus_blur",
+    "glass_blur",
+    "motion_blur",
+    "zoom_blur",
+    # weather
+    "snow",
+    "frost",
+    "fog",
+    "brightness",
+    # digital
+    "contrast",
+    "elastic_transform",
+    "pixelate",
+    "jpeg_compression",
+]
+# released with CIFAR-10-C for validation, so kept apart from the benchmark
+CORRUPTIONS_EXTRA = ["speckle_noise", "gaussian_blur", "spatter", "saturate"]
+CORRUPTIONS_ALL = CORRUPTIONS_BENCHMARK + CORRUPTIONS_EXTRA
 CORRUPTIONS_V0 = ["fog", "gaussian_noise"]
 SEVERITIES = [1, 2, 3, 4, 5]
 
@@ -65,3 +89,25 @@ def corruption_accuracy(
     """Accuracy of model on one severity block of one corruption (10,000 images for the real files)."""
     x_s, y_s = severity_slice(x, y, severity=severity)
     return evaluate_accuracy(model, x_s, y_s, batch_size=1000)
+
+
+def evaluate_all(
+    model,
+    mean: torch.Tensor,
+    std: torch.Tensor,
+    corruptions: list[str] = CORRUPTIONS_ALL,
+    root: Path = C_ROOT,
+) -> dict[tuple[str, int], float]:
+    """Accuracy of model on every (corruption, severity): 95 numbers for all 19 corruptions.
+
+    One file is loaded at a time, since one file is 614 MB as float32.
+    Returns {(corruption, severity): accuracy}, e.g. {("fog", 1): 0.3984, ...}
+    """
+    accs = {}
+
+    for name in corruptions:
+        x, y = load_corruption(name, mean, std, root=root)
+        for severity in SEVERITIES:
+            accs[(name, severity)] = corruption_accuracy(model, x, y, severity=severity)
+
+    return accs
