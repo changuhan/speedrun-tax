@@ -1,8 +1,6 @@
 """Train one ladder model; with --final, add its test and CIFAR-10-C accuracies to results/results.csv."""
 
 import argparse
-import csv
-import subprocess
 from datetime import datetime
 from pathlib import Path
 
@@ -19,6 +17,7 @@ from speedrun_tax.eval.corruptions import (
 from speedrun_tax.models.conv import SimpleConv
 from speedrun_tax.models.logreg import SoftmaxRegression
 from speedrun_tax.models.mlp import MLP
+from speedrun_tax.results import append_row, git_commit
 from speedrun_tax.train import (
     evaluate_accuracy,
     sgd_train,
@@ -26,28 +25,7 @@ from speedrun_tax.train import (
     train_torch,
 )
 
-RESULTS = Path("results/results.csv")
 CHECKPOINT = Path("checkpoints")
-FIELDS = ["run_id", "date", "git_commit", "device", "torch_version", "arch", "width", "epochs", "lr",
-          "batch_size", "seed", "eval_set", "corruption", "severity", "tta", "n", "acc"]
-
-
-def append_row(row: dict) -> None:
-    """Append one row in the header's column order."""
-    with RESULTS.open("a", newline="") as f:
-        csv.DictWriter(f, fieldnames=FIELDS).writerow(row)
-
-
-def git_commit() -> str:
-    """Short hash of the code that ran; ends in -dirty if the code had uncommitted changes.
-
-    Only code counts (src, scripts, pyproject.toml, uv.lock), not results files, which change on every run.
-    """
-    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
-                          capture_output=True, text=True, check=False).stdout.strip()
-    changed = subprocess.run(["git", "status", "--porcelain", "--", "src", "scripts", "pyproject.toml", "uv.lock"],
-                             capture_output=True, text=True, check=False).stdout.strip()
-    return head + ("-dirty" if changed else "")
 
 
 def main() -> None:
@@ -104,13 +82,13 @@ def main() -> None:
         }
         append_row(row)
         print(row)
-        keys = ["run_id", "git_commit", "arch", "width", "epochs", "lr", "seed"]
+        keys = ["run_id", "git_commit", "arch", "width", "epochs", "lr", "batch_size", "seed"]
         meta = {k: row[k] for k in keys}
         path = CHECKPOINT / f"{row['run_id']}.pt"
         save_checkpoint(model, path, meta)
         print(f"saved checkpoint: {path}")
 
-        
+
         # CIFAR-10-C v0: the same model on fog and gaussian_noise, severity 1-5, one row each
         for name in CORRUPTIONS_V0:
             x_c, y_c = load_corruption(name, data["mean"], data["std"])
