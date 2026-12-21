@@ -13,7 +13,7 @@ Sanity checks on real data (from the repo root):
 
 import torch
 import torch.nn.functional as F
-import torch.nn as nn
+from torch import nn
 
 
 def split_train_val(
