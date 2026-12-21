@@ -1,4 +1,4 @@
-"""CIFAR-10-C v0: accuracy of a trained model on corrupted copies of the CIFAR-10 test set.
+"""CIFAR-10-C: accuracy of a trained model on corrupted copies of the CIFAR-10 test set.
 
 One file per corruption, e.g. data/CIFAR-10-C/fog.npy: uint8 (50000, 32, 32, 3).
 It is the 10,000 test images five times over, one block per severity:
@@ -8,7 +8,10 @@ It is the 10,000 test images five times over, one block per severity:
     rows 40000-49999 = severity 5 (strongest)
 labels.npy (50000,) is the test labels repeated five times (checked in scripts/check_cifar10c.py).
 
-CORRUPTIONS_V0 lists the corruptions used so far: fog and gaussian_noise.
+CORRUPTIONS_BENCHMARK: the 15 benchmark corruptions (noise, blur, weather, digital)uv run ruff check src scripts tests.
+CORRUPTIONS_EXTRA: 4 more files in the download, for validation; kept apart from the benchmark.
+CORRUPTIONS_ALL: both lists, 19 names; evaluate_all scores a model on all of them.
+CORRUPTIONS_V0: the two used in week 1 (fog and gaussian_noise).
 """
 
 from pathlib import Path
