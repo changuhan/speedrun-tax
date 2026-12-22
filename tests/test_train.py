@@ -1,10 +1,11 @@
 """evaluate_accuracy must score a model in eval mode and leave its mode as it was."""
 
+import pytest
 import torch
 from torch import nn
 
 from speedrun_tax.models.logreg import SoftmaxRegression
-from speedrun_tax.train import evaluate_accuracy
+from speedrun_tax.train import evaluate_accuracy, pick_device
 
 
 def bn_model():
@@ -51,3 +52,12 @@ def test_softmax_regression_still_works():
     model = SoftmaxRegression(12, 3, seed=0)
     x, y = fake_data()
     assert 0.0 <= evaluate_accuracy(model, x, y, batch_size=16) <= 1.0
+
+def test_pick_device_cpu():
+    assert pick_device("cpu") == torch.device("cpu")
+
+def test_missing_device_stosp(monkeypatch):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda:False)
+    with pytest.raises(ValueError, match='cuda'):
+        pick_device('cuda')
+
