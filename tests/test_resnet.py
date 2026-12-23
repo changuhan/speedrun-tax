@@ -11,3 +11,7 @@ def test_every_layer_is_used():
     block = BasicBlock(64, 128, stride=2)
     block(torch.randn(2, 64, 32, 32)).sum().backward()
     assert all(p.grad is not None for p in block.parameters())
+
+def test_left_path_can_subtract():
+    x = torch.rand(2, 64, 32, 32) + 100
+    assert (BasicBlock(64, 64)(x) < x).any()
