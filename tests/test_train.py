@@ -56,7 +56,7 @@ def test_softmax_regression_still_works():
 def test_pick_device_cpu():
     assert pick_device("cpu") == torch.device("cpu")
 
-def test_missing_device_stosp(monkeypatch):
+def test_missing_device_stops(monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda:False)
     with pytest.raises(ValueError, match='cuda'):
         pick_device('cuda')

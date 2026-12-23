@@ -14,9 +14,10 @@ from speedrun_tax.eval.evaluate import evaluate_checkpoint
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cpu")
+    p.add_argument("checkpoint", help="a .pt file from train_ladder.py --final")
     args = p.parse_args()
 
-    added = evaluate_checkpoint(args.checkpoint, load_cifar10())
+    added = evaluate_checkpoint(args.checkpoint, load_cifar10(), device=args.device)
     print(f"added {added} rows to results/results.csv")
 
 

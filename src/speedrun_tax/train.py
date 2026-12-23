@@ -15,13 +15,15 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+
 def pick_device(name: str) -> torch.device:
     """Turn "cpu", "cuda" or "mps" into a torch.device; stop if this machine does not have it."""
     if name == "cuda" and not torch.cuda.is_available():
-        raise ValueError("cuda is not available")        # ______
-    if name == "mps" and not torch.backends.mps.is_available():                       # ______
+        raise ValueError("cuda is not available")
+    if name == "mps" and not torch.backends.mps.is_available():
         raise ValueError("mps is not available")
-    return torch.device(name)                    # ______
+    return torch.device(name)
+
 
 def split_train_val(
     x: torch.Tensor, y: torch.Tensor, n_val: int = 5000, seed: int = 0

@@ -20,6 +20,7 @@ from speedrun_tax.models.mlp import MLP
 from speedrun_tax.results import append_row, git_commit
 from speedrun_tax.train import (
     evaluate_accuracy,
+    pick_device,
     sgd_train,
     split_train_val,
     train_torch,
@@ -37,7 +38,13 @@ def main() -> None:
     p.add_argument("--batch-size", type=int, default=256)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--final", action="store_true", help="evaluate on the test set and save a row")
+    p.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cpu")
     args = p.parse_args()
+
+    if args.arch == 'logreg' and args.device != "cpu":
+        p.error('logreg runs only on cpu')
+
+    device = pick_device(args.device)
 
     data = load_cifar10()
     # split seed stays 0, so every run is scored on the same val images
@@ -51,6 +58,8 @@ def main() -> None:
             model = MLP(hidden_dim=args.width)
         elif args.arch == 'conv':
             model = SimpleConv(base=args.width)
+        model.to(device)
+        print(f"training on {next(model.parameters()).device}")
 
         train_torch(model, x_tr, y_tr, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size, seed=args.seed, verbose=True)
 
@@ -65,7 +74,7 @@ def main() -> None:
             "run_id": f"{args.arch}{width}-s{args.seed}-{now:%Y%m%d-%H%M%S}",  # e.g. mlp256-s0-20261215-173012
             "date": now.isoformat(timespec="seconds"),
             "git_commit": git_commit(),        # which version of the code made this number
-            "device": "cpu",
+            "device": model.type,
             "torch_version": torch.__version__,
             "arch": args.arch,
             "width": width,
