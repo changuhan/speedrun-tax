@@ -9,7 +9,7 @@ from speedrun_tax.eval.corruptions import CORRUPTIONS_ALL
 from speedrun_tax.eval.evaluate import evaluate_checkpoint
 from speedrun_tax.models.mlp import MLP
 from speedrun_tax.results import append_row, read_rows
-from speedrun_tax.train import evaluate_accuracy
+from speedrun_tax.train import evaluate_accuracy, pick_device
 
 N = 20  # images in the fake test set, and in each severity block of the fake CIFAR-10-C files
 RUN_ID = "mlp16-s0-20261221-130000"
@@ -102,3 +102,14 @@ def test_a_stored_number_that_differs_stops_before_writing(tmp_path):
         evaluate_checkpoint(ckpt, data, results_path=results, root=c_root)
 
     assert len(read_rows(results)) == 1  # nothing was added
+
+@pytest.mark.parametrize("name", ["cpu", "cuda", "mps"])
+def test_rows_record_the_device_used(tmp_path, name):
+    try:
+        pick_device(name)
+    except ValueError:
+        pytest.skip(f"no {name} here")
+    ckpt, data, c_root, _ = make_setup(tmp_path)                    # 준비: 작은 가짜 model과 data
+    results = tmp_path / "results.csv"
+    evaluate_checkpoint(ckpt, data, results_path=results, root=c_root, device=name)    # 실행
+    assert {r["device"] for r in read_rows(results)} == {name}      # 확인

@@ -15,7 +15,7 @@ from speedrun_tax.models.conv import SimpleConv
 from speedrun_tax.models.logreg import SoftmaxRegression
 from speedrun_tax.models.mlp import MLP
 from speedrun_tax.results import RESULTS, append_row, git_commit, read_rows
-from speedrun_tax.train import evaluate_accuracy
+from speedrun_tax.train import evaluate_accuracy, pick_device
 
 
 def build_model(arch: str, width):
@@ -37,7 +37,7 @@ def row_key(row: dict) -> tuple[str, str, str, str]:
 
 
 def evaluate_checkpoint(
-    ckpt_path, data: dict, results_path: Path = RESULTS, root: Path = C_ROOT
+    ckpt_path, data: dict, results_path: Path = RESULTS, root: Path = C_ROOT, device: str = "cpu",
 ) -> int:
     """Clean accuracy + 95 CIFAR-10-C accuracies of one checkpoint; append the rows results_path lacks.
 
@@ -54,6 +54,10 @@ def evaluate_checkpoint(
     meta = torch.load(ckpt_path, map_location="cpu", weights_only=True)["meta"]
     model = build_model(meta["arch"], meta["width"])
     load_checkpoint(model, ckpt_path)
+    dev = pick_device(device)
+
+    if dev.type != "cpu":
+        model.to(dev)
 
     accs = {("clean", "", ""): evaluate_accuracy(model, data["x_test"], data["y_test"])}
     c_accs = evaluate_all(model, data["mean"], data["std"], root=root)
@@ -64,7 +68,7 @@ def evaluate_checkpoint(
         "run_id": meta["run_id"],
         "date": datetime.now().astimezone().isoformat(timespec="seconds"),
         "git_commit": git_commit(),
-        "device": "cpu",
+        "device": dev.type,
         "torch_version": torch.__version__,
         "arch": meta["arch"],
         "width": meta["width"],
