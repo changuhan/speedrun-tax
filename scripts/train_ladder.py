@@ -74,7 +74,7 @@ def main() -> None:
             "run_id": f"{args.arch}{width}-s{args.seed}-{now:%Y%m%d-%H%M%S}",  # e.g. mlp256-s0-20261215-173012
             "date": now.isoformat(timespec="seconds"),
             "git_commit": git_commit(),        # which version of the code made this number
-            "device": model.type,
+            "device": device.type,
             "torch_version": torch.__version__,
             "arch": args.arch,
             "width": width,
