@@ -48,6 +48,7 @@ def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, ve
     g = torch.Generator().manual_seed(seed)
     opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=momentum)
     n = x.shape[0]
+    device = next(model.parameters()).device
     history = []
     model.train()
     for epoch in range(epochs):
@@ -55,8 +56,9 @@ def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, ve
         total = 0.0
         for i in range(0, n, batch_size):
             idx = perm[i:i + batch_size]
-            logits = model(x[idx])
-            loss = F.cross_entropy(logits, y[idx])
+            xb, yb = x[idx].to(device), y[idx].to(device)
+            logits = model(xb)
+            loss = F.cross_entropy(logits, yb)
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -82,7 +84,7 @@ def evaluate_accuracy(
     Returns: accuracy as a Python float between 0 and 1
     """
     is_module = isinstance(model, nn.Module)
-
+    device = next(model.parameters()).device if is_module else x.device
     if is_module:
         was_training = model.training
         model.eval()
@@ -91,8 +93,8 @@ def evaluate_accuracy(
         counter = 0
         n = x.shape[0]
         for i in range(0, n, batch_size):
-            xb = x[i : i + batch_size]
-            yb = y[i : i + batch_size]
+            xb = x[i : i + batch_size].to(device)
+            yb = y[i : i + batch_size].to(device)
             logits = model(xb)
             pred = logits.argmax(dim=1)
             counter += (pred == yb).sum().item()

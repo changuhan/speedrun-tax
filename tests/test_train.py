@@ -5,7 +5,7 @@ import torch
 from torch import nn
 
 from speedrun_tax.models.logreg import SoftmaxRegression
-from speedrun_tax.train import evaluate_accuracy, pick_device
+from speedrun_tax.train import evaluate_accuracy, pick_device, train_torch
 
 
 def bn_model():
@@ -61,3 +61,14 @@ def test_missing_device_stosp(monkeypatch):
     with pytest.raises(ValueError, match='cuda'):
         pick_device('cuda')
 
+@pytest.mark.parametrize("name", ["cpu", "cuda", "mps"])    # 같은 test를 세 번, name만 바꿔서
+def test_two_steps_and_eval_on_the_models_device(name):
+    try:
+        device = pick_device(name)
+    except ValueError:
+        pytest.skip(f"no {name} here")                      # 없는 device는 건너뜀
+    model = bn_model().to(device)
+    x, y = fake_data(n=8)                                   # data는 CPU에 그대로
+    train_torch(model, x, y, epochs=1, lr=0.01, batch_size=4, verbose=False)    # 8 / 4 = 2 steps
+    assert 0.0 <= evaluate_accuracy(model, x, y) <= 1.0
+    assert next(model.parameters()).device.type == name
