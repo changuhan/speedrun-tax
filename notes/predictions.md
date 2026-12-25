@@ -45,11 +45,21 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 
 ## 2026-12-20 - Logreg smoke run with a checkpoint
 - H: The logreg run (lr 0.003, 10 epochs, batch 256, seed 0) will match the last clean run with these settings (logreg-s0-20261215-204829): 0.4053 on the clean test set and the same 10 CIFAR-10-C accuracies, because neither build changes how logreg is trained or scored. SoftmaxRegression is not an nn.Module, so evaluate_accuracy skips the mode switch, and save_checkpoint only reads the weights.
+- Test: the clean row and the 10 CIFAR-10-C rows (fog and gaussian_noise, severity 1-5) of logreg-s0-20261220-125604 against logreg-s0-20261215-204829 in results.csv. Supported if all 11 numbers are the same.
+- Result: all 11 are the same. Clean 0.4053. Fog 0.3984, 0.3707, 0.3492, 0.3199, 0.2674. Gaussian noise 0.4054, 0.4024, 0.4016, 0.3970, 0.3970.
+- Verdict: supported. I filled in Test on 12/25, after the run. The rule was already in H.
 
 ## 2026-12-25 — Testing Model Performance on GPU
 - H: Running the same Conv32 model on a GPU instead of a CPU will produce a clean test accuracy close to the CPU baseline of 0.6869 (68.69%). I expect the difference to be within 1 percentage point, with the GPU accuracy falling between 0.6769 and 0.6969.
 - Test: Run the model on RunPod using GPU with seed 0 and no --augment flag. Compare the resulting clean test accuracy against the CPU baseline run conv32-s0-20261217-153112 (0.6869). The hypothesis is supported if the absolute difference is no greater than 0.01 (1 percentage point).
+- Result: conv32-s0-20261225-034216 on an RTX A5000 (cuda, commit c5af5cd): clean 0.6868. CPU run: 0.6869. Difference 0.0001, one test image out of 10,000.
+- Verdict: supported.
 
 ## 2026-12-25 — Data Augmentation and Model Accuracy
 - H: Adding random cropping and horizontal flipping during training will improve the average CIFAR-10-C accuracy across all 95 corruption-severity combinations by approximately 2 percentage points compared with the baseline. I expect this improvement because random cropping and horizontal flipping encourage Conv32 to learn more spatially robust features rather than relying on specific object positions and orientations. I also expect clean test accuracy to remain approximately stable, with a possible small decrease.
 - Test: Implement a data augmentation function and train the model using augmented training data. Compare its validation and test accuracy against the baseline model trained without augmentation.
+- Result: 3 seeds on an RTX A5000 (commit c5af5cd), table in results/aug_conv32.csv. c_mean is the mean of the 95 CIFAR-10-C accuracies.
+  No augmentation, seed 0 / 1 / 2: clean 0.6868, 0.6884, 0.6809. c_mean 0.5992, 0.5997, 0.5861.
+  With augmentation: clean 0.6849, 0.6593, 0.6804. c_mean 0.5721, 0.5644, 0.5688.
+  With minus without, in points: clean -0.19, -2.91, -0.05. c_mean -2.71, -3.53, -1.73.
+- Verdict: wrong. c_mean went down on all three seeds, about 2.7 points on average. I expected it to go up by 2. Clean stayed about the same on seeds 0 and 2 and dropped 2.9 points on seed 1. I did not write a pass/fail rule in Test before the run, so the clean part is an observation, not a test. On seed 0 the last training loss was 1.03 with augmentation and 0.74 without, and Train[:5000] was 0.70 against 0.76, so 10 epochs may be too short for the augmented model.
