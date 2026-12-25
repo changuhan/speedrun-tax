@@ -45,9 +45,10 @@ def split_train_val(
     return x_tr, y_tr, x_val, y_val
 
 
-def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, verbose=True):
+def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, augment=None, verbose=True):
     """Same loop as sgd_train; autograd computes the gradients, torch.optim updates."""
     g = torch.Generator().manual_seed(seed)
+    aug_g = torch.Generator().manual_seed(seed + 1)
     opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=momentum)
     n = x.shape[0]
     device = next(model.parameters()).device
@@ -58,7 +59,10 @@ def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, ve
         total = 0.0
         for i in range(0, n, batch_size):
             idx = perm[i:i + batch_size]
-            xb, yb = x[idx].to(device), y[idx].to(device)
+            xb, yb = x[idx], y[idx]
+            if augment is not None:
+                xb = augment(xb, aug_g)
+            xb, yb = xb.to(device), yb.to(device)
             logits = model(xb)
             loss = F.cross_entropy(logits, yb)
             opt.zero_grad()

@@ -7,6 +7,7 @@ from pathlib import Path
 import torch
 
 from speedrun_tax.checkpoint import save_checkpoint
+from speedrun_tax.data.augment import augment
 from speedrun_tax.data.cifar10 import load_cifar10
 from speedrun_tax.eval.corruptions import (
     CORRUPTIONS_V0,
@@ -39,10 +40,14 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--final", action="store_true", help="evaluate on the test set and save a row")
     p.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cpu")
+    p.add_argument("--augment", action="store_true", help="random crop and flip on every training batch")
     args = p.parse_args()
 
     if args.arch == 'logreg' and args.device != "cpu":
         p.error('logreg runs only on cpu')
+
+    if args.arch == 'logreg' and args.augment:
+        p.error('--augment does nothing for logreg')
 
     device = pick_device(args.device)
 
@@ -61,7 +66,7 @@ def main() -> None:
         model.to(device)
         print(f"training on {next(model.parameters()).device}")
 
-        train_torch(model, x_tr, y_tr, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size, seed=args.seed, verbose=True)
+        train_torch(model, x_tr, y_tr, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size, seed=args.seed, augment=augment if args.augment else None, verbose=True)
 
     print(f"Train[:5000] {evaluate_accuracy(model, x_tr[:5000], y_tr[:5000], batch_size=1000)}")
     print(f"t_val {evaluate_accuracy(model, x_val, y_val, batch_size=1000)}")
@@ -71,7 +76,7 @@ def main() -> None:
         now = datetime.now().astimezone()
         width = args.width if args.arch == "mlp" or args.arch == "conv" else ""  # logreg has no hidden layer
         row = {
-            "run_id": f"{args.arch}{width}-s{args.seed}-{now:%Y%m%d-%H%M%S}",  # e.g. mlp256-s0-20261215-173012
+            "run_id": f"{args.arch}{width}{'aug' if args.augment else ''}-s{args.seed}-{now:%Y%m%d-%H%M%S}",  # e.g. mlp256-s0-20261215-173012
             "date": now.isoformat(timespec="seconds"),
             "git_commit": git_commit(),        # which version of the code made this number
             "device": device.type,

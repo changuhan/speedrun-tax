@@ -39,7 +39,7 @@ def load_runs(path: Path = RESULTS) -> dict[str, dict]:
             run = runs.setdefault(
                 run_id,
                 {
-                    "config": tuple(row[k] for k in CONFIG_KEYS),
+                    "config": tuple(row[k] for k in CONFIG_KEYS) + (run_id.split("-")[0].endswith("aug"),),
                     "clean": None,
                     "c": {},
                     "dirty": False
