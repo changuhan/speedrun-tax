@@ -45,4 +45,11 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 
 ## 2026-12-20 - Logreg smoke run with a checkpoint
 - H: The logreg run (lr 0.003, 10 epochs, batch 256, seed 0) will match the last clean run with these settings (logreg-s0-20261215-204829): 0.4053 on the clean test set and the same 10 CIFAR-10-C accuracies, because neither build changes how logreg is trained or scored. SoftmaxRegression is not an nn.Module, so evaluate_accuracy skips the mode switch, and save_checkpoint only reads the weights.
-- Test:
+
+## 2026-12-25 — Testing Model Performance on GPU
+- H: Running the same Conv32 model on a GPU instead of a CPU will produce a clean test accuracy close to the CPU baseline of 0.6869 (68.69%). I expect the difference to be within 1 percentage point, with the GPU accuracy falling between 0.6769 and 0.6969.
+- Test: Run the model on RunPod using GPU with seed 0 and no --augment flag. Compare the resulting clean test accuracy against the CPU baseline run conv32-s0-20261217-153112 (0.6869). The hypothesis is supported if the absolute difference is no greater than 0.01 (1 percentage point).
+
+## 2026-12-25 — Data Augmentation and Model Accuracy
+- H: Adding random cropping and horizontal flipping during training will improve the average CIFAR-10-C accuracy across all 95 corruption-severity combinations by approximately 2 percentage points compared with the baseline. I expect this improvement because random cropping and horizontal flipping encourage Conv32 to learn more spatially robust features rather than relying on specific object positions and orientations. I also expect clean test accuracy to remain approximately stable, with a possible small decrease.
+- Test: Implement a data augmentation function and train the model using augmented training data. Compare its validation and test accuracy against the baseline model trained without augmentation.
