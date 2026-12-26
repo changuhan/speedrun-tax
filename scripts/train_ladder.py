@@ -18,6 +18,7 @@ from speedrun_tax.eval.corruptions import (
 from speedrun_tax.models.conv import SimpleConv
 from speedrun_tax.models.logreg import SoftmaxRegression
 from speedrun_tax.models.mlp import MLP
+from speedrun_tax.models.resnet import ResNet18
 from speedrun_tax.results import append_row, git_commit
 from speedrun_tax.train import (
     evaluate_accuracy,
@@ -32,7 +33,7 @@ CHECKPOINT = Path("checkpoints")
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--arch", choices=["logreg", "mlp", "conv"], required=True)
+    p.add_argument("--arch", choices=["logreg", "mlp", "conv", "resnet18"], required=True)
     p.add_argument("--width", type=int, default=256, help="MLP: hidden units; conv: base channels")
     p.add_argument("--epochs", type=int, default=10)
     p.add_argument("--lr", type=float, required=True)
@@ -63,6 +64,8 @@ def main() -> None:
             model = MLP(hidden_dim=args.width)
         elif args.arch == 'conv':
             model = SimpleConv(base=args.width)
+        elif args.arch == 'resnet18':
+            model = ResNet18()
         model.to(device)
         print(f"training on {next(model.parameters()).device}")
 

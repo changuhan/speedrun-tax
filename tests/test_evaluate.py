@@ -6,8 +6,9 @@ import torch
 
 from speedrun_tax.checkpoint import save_checkpoint
 from speedrun_tax.eval.corruptions import CORRUPTIONS_ALL
-from speedrun_tax.eval.evaluate import evaluate_checkpoint
+from speedrun_tax.eval.evaluate import build_model, evaluate_checkpoint
 from speedrun_tax.models.mlp import MLP
+from speedrun_tax.models.resnet import ResNet18
 from speedrun_tax.results import append_row, read_rows
 from speedrun_tax.train import evaluate_accuracy, pick_device
 
@@ -101,7 +102,7 @@ def test_a_stored_number_that_differs_stops_before_writing(tmp_path):
     with pytest.raises(ValueError, match="fog"):
         evaluate_checkpoint(ckpt, data, results_path=results, root=c_root)
 
-    assert len(read_rows(results)) == 1  # nothing was added
+    assert len(read_rows(results)) == 1
 
 @pytest.mark.parametrize("name", ["cpu", "cuda", "mps"])
 def test_rows_record_the_device_used(tmp_path, name):
@@ -109,7 +110,11 @@ def test_rows_record_the_device_used(tmp_path, name):
         pick_device(name)
     except ValueError:
         pytest.skip(f"no {name} here")
-    ckpt, data, c_root, _ = make_setup(tmp_path)                    # 준비: 작은 가짜 model과 data
+    ckpt, data, c_root, _ = make_setup(tmp_path)
     results = tmp_path / "results.csv"
-    evaluate_checkpoint(ckpt, data, results_path=results, root=c_root, device=name)    # 실행
-    assert {r["device"] for r in read_rows(results)} == {name}      # 확인
+    evaluate_checkpoint(ckpt, data, results_path=results, root=c_root, device=name)
+    assert {r["device"] for r in read_rows(results)} == {name}
+
+def test_build_model():
+    model = build_model('resnet18', '')
+    assert isinstance(model, ResNet18)
