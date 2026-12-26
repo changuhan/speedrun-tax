@@ -1,9 +1,12 @@
 """evaluate_accuracy must score a model in eval mode and leave its mode as it was."""
 
+import math
+
 import pytest
 import torch
 from torch import nn
 
+import speedrun_tax.train as train_module
 from speedrun_tax.models.logreg import SoftmaxRegression
 from speedrun_tax.train import evaluate_accuracy, pick_device, train_torch
 
@@ -61,14 +64,66 @@ def test_missing_device_stops(monkeypatch):
     with pytest.raises(ValueError, match='cuda'):
         pick_device('cuda')
 
-@pytest.mark.parametrize("name", ["cpu", "cuda", "mps"])    # 같은 test를 세 번, name만 바꿔서
+@pytest.mark.parametrize("name", ["cpu", "cuda", "mps"])
 def test_two_steps_and_eval_on_the_models_device(name):
     try:
         device = pick_device(name)
     except ValueError:
-        pytest.skip(f"no {name} here")                      # 없는 device는 건너뜀
+        pytest.skip(f"no {name} here")
     model = bn_model().to(device)
-    x, y = fake_data(n=8)                                   # data는 CPU에 그대로
-    train_torch(model, x, y, epochs=1, lr=0.01, batch_size=4, verbose=False)    # 8 / 4 = 2 steps
+    x, y = fake_data(n=8)
+    train_torch(model, x, y, epochs=1, lr=0.01, batch_size=4, verbose=False)
     assert 0.0 <= evaluate_accuracy(model, x, y) <= 1.0
     assert next(model.parameters()).device.type == name
+
+
+def test_warmup_changes_the_training():
+    x, y = fake_data(n=8)
+    weights = []
+    for warmup in [None, 0.5]:
+        model = bn_model()  # seeded, so the same starting weights both times
+        train_torch(model, x, y, epochs=2, lr=0.1, batch_size=4, warmup=warmup, verbose=False)
+        weights.append(torch.cat([p.detach().flatten() for p in model.parameters()]))
+    assert not torch.equal(weights[0], weights[1])
+
+
+@pytest.mark.parametrize("amp, expected", [(False, torch.float32), (True, torch.bfloat16)])
+def test_amp_changes_the_forward_pass_but_not_the_weights(amp, expected):
+    model = bn_model()
+    x, y = fake_data(n=8)
+    seen = []
+    # a hook runs on every forward pass of this layer; it writes down the dtype of the output
+    model[1].register_forward_hook(lambda layer, inputs, output: seen.append(output.dtype))
+    history = train_torch(model, x, y, epochs=1, lr=0.01, batch_size=4, amp=amp, verbose=False)
+    assert seen == [expected, expected]  # 8 images / 4 = 2 steps
+    assert all(p.dtype == torch.float32 for p in model.parameters())
+    assert math.isfinite(history[0])
+
+
+def test_schedule_reaches_the_optimizer(monkeypatch):
+    calls = []
+
+    def fake_lr_at(step, total, warmup, max_lr):
+        calls.append((step, total, warmup, max_lr))
+        return 0.0
+
+    monkeypatch.setattr(train_module, "lr_at", fake_lr_at)
+    model = bn_model()
+    before = [p.detach().clone() for p in model.parameters()]
+    x, y = fake_data(n=250)
+    train_torch(model, x, y, epochs=3, lr=0.1, batch_size=64, warmup=0.2, verbose=False)
+    # 250 images / 64 = 4 steps per epoch (the last batch is smaller), 3 epochs = 12 steps
+    assert [c[0] for c in calls] == list(range(12))
+    assert all(c[1:] == (12, 2, 0.1) for c in calls)  # total, warmup steps, max lr
+    # the fake always gave lr 0, so no weight may move
+    for p, b in zip(model.parameters(), before):
+        assert torch.equal(p, b)
+
+
+def test_no_schedule_by_default(monkeypatch):
+    def fail(*args):
+        raise AssertionError("lr_at was called without warmup")
+
+    monkeypatch.setattr(train_module, "lr_at", fail)
+    x, y = fake_data(n=64)
+    train_torch(bn_model(), x, y, epochs=1, lr=0.1, batch_size=16, verbose=False)

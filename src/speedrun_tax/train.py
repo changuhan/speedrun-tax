@@ -12,6 +12,7 @@ Sanity checks on real data (from the repo root):
 """
 
 import math
+
 import torch
 import torch.nn.functional as F
 from torch import nn
@@ -53,28 +54,44 @@ def lr_at(step: int, total: int, warmup: int, max_lr: float) -> float:
 
     return max_lr *  (0.5 * (1 + math.cos(math.pi * progress)))
 
-def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, augment=None, verbose=True):
+def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, nesterov=False,
+                weight_decay=0.0, warmup=None, amp=False, augment=None, verbose=True):
     """Same loop as sgd_train; autograd computes the gradients, torch.optim updates."""
     g = torch.Generator().manual_seed(seed)
     aug_g = torch.Generator().manual_seed(seed + 1)
-    opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=momentum)
     n = x.shape[0]
+    if warmup is not None:
+        step_per_epoch = math.ceil(n / batch_size)
+        total_step = epochs * step_per_epoch
+        warmup_step = int(warmup * total_step)
+        step = 0
+    opt = torch.optim.SGD(model.parameters(),
+                           lr=lr,
+                           momentum=momentum,
+                           weight_decay=weight_decay,
+                           nesterov=nesterov)
     device = next(model.parameters()).device
     history = []
     model.train()
     for epoch in range(epochs):
         perm = torch.randperm(n, generator=g)
-        total = 0.0
+        total = 0.0 
         for i in range(0, n, batch_size):
             idx = perm[i:i + batch_size]
             xb, yb = x[idx], y[idx]
             if augment is not None:
                 xb = augment(xb, aug_g)
             xb, yb = xb.to(device), yb.to(device)
-            logits = model(xb)
-            loss = F.cross_entropy(logits, yb)
+            # amp: conv and linear layers compute in bfloat16; the weights stay float32
+            with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=amp):
+                logits = model(xb)
+                loss = F.cross_entropy(logits, yb)
             opt.zero_grad()
             loss.backward()
+            if warmup is not None:
+                for group in opt.param_groups:
+                    group["lr"] = lr_at(step, total_step, warmup_step, lr)
+                step += 1
             opt.step()
             total += loss.item() * len(idx)
         history.append(total / n)

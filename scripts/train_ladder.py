@@ -29,6 +29,7 @@ from speedrun_tax.train import (
 )
 
 CHECKPOINT = Path("checkpoints")
+RESNET_RECIPE = {"momentum": 0.9, "nesterov": True, "weight_decay": 5e-4, "warmup": 0.2, "amp": True}
 
 
 def main() -> None:
@@ -69,7 +70,10 @@ def main() -> None:
         model.to(device)
         print(f"training on {next(model.parameters()).device}")
 
-        train_torch(model, x_tr, y_tr, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size, seed=args.seed, augment=augment if args.augment else None, verbose=True)
+        # bf16 only on cuda; mps and cpu stay float32
+        recipe = {**RESNET_RECIPE, "amp": device.type == "cuda"} if args.arch == 'resnet18' else {}
+        print(f"recipe: {recipe}")
+        train_torch(model, x_tr, y_tr, epochs=args.epochs, lr=args.lr, batch_size=args.batch_size, seed=args.seed, augment=augment if args.augment else None, verbose=True, **recipe)
 
     print(f"Train[:5000] {evaluate_accuracy(model, x_tr[:5000], y_tr[:5000], batch_size=1000)}")
     print(f"t_val {evaluate_accuracy(model, x_val, y_val, batch_size=1000)}")
