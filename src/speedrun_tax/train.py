@@ -11,6 +11,7 @@ Sanity checks on real data (from the repo root):
     uv run python -m speedrun_tax.train
 """
 
+import math
 import torch
 import torch.nn.functional as F
 from torch import nn
@@ -44,6 +45,13 @@ def split_train_val(
     x_val, y_val = x[perm[:n_val]], y[perm[:n_val]]
     return x_tr, y_tr, x_val, y_val
 
+def lr_at(step: int, total: int, warmup: int, max_lr: float) -> float:
+    if step < warmup:
+        return max_lr * (step + 1) / (warmup)
+
+    progress = (step - warmup) / (total - warmup)
+
+    return max_lr *  (0.5 * (1 + math.cos(math.pi * progress)))
 
 def train_torch(model, x, y, *, epochs, lr, batch_size, seed=0, momentum=0.0, augment=None, verbose=True):
     """Same loop as sgd_train; autograd computes the gradients, torch.optim updates."""
