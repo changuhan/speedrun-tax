@@ -68,3 +68,5 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 ## 2026-12-26 Resnet_18 performance on GPU 
 - H: ResNet-18 (recipe, 30 epochs, --augment, seed 0) will reach a clean accuracy of 85% and a c_mean of 80%, because 30 epochs are not enough iterations to reach 93% accuracy (ResNet paper reference).
 - Test: the clean row and the mean of the 95 CIFAR-10-C rows of the new resnet18aug-s0 run. Supported if clean is between 82% and 88% and c_mean is between 77% and 83%. Wrong otherwise. If clean is 93% or higher, the reason is wrong too. One seed, so differences under about 3 points are not tested.
+- Result: resnet18aug-s0-20261226-094437 on an RTX A5000 (commit 49881f7): clean 0.9351, c_mean 0.7235. Seeds 1 and 2 were not part of the test: clean 0.9354 and 0.9367, c_mean 0.7243 and 0.7161.
+- Verdict: wrong on both. Clean came out at 93.51%, above my 82–88% range, and c_mean at 72.35%, below my 77–83% range. Clean is above 93%, so my reason was wrong too: 30 epochs were enough.
