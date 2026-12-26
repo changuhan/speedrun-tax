@@ -63,3 +63,8 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
   With augmentation: clean 0.6849, 0.6593, 0.6804. c_mean 0.5721, 0.5644, 0.5688.
   With minus without, in points: clean -0.19, -2.91, -0.05. c_mean -2.71, -3.53, -1.73.
 - Verdict: wrong. c_mean went down on all three seeds, about 2.7 points on average. I expected it to go up by 2. Clean stayed about the same on seeds 0 and 2 and dropped 2.9 points on seed 1. I did not write a pass/fail rule in Test before the run, so the clean part is an observation, not a test. On seed 0 the last training loss was 1.03 with augmentation and 0.74 without, and Train[:5000] was 0.70 against 0.76, so 10 epochs may be too short for the augmented model.
+
+
+## 2026-12-26 Resnet_18 performance on GPU 
+- H: ResNet-18 (recipe, 30 epochs, --augment, seed 0) will reach a clean accuracy of 85% and a c_mean of 80%, because 30 epochs are not enough iterations to reach 93% accuracy (ResNet paper reference).
+- Test: the clean row and the mean of the 95 CIFAR-10-C rows of the new resnet18aug-s0 run. Supported if clean is between 82% and 88% and c_mean is between 77% and 83%. Wrong otherwise. If clean is 93% or higher, the reason is wrong too. One seed, so differences under about 3 points are not tested.
