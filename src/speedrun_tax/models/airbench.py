@@ -1,5 +1,13 @@
-""" This repo's normalization equals airbench's to four decimals
-(tests/test_cifar10.py), so inputs are not converted."""
+"""airbench94's network for CIFAR-10.
+
+Flatten through make_net are copied from legacy/airbench94.py in
+https://github.com/KellerJordan/cifar10-airbench (commit 4c1b6d1),
+Copyright (c) 2024 Keller Jordan, MIT License (third_party/LICENSE-airbench).
+Only change: the .half().cuda() line is removed.
+
+This repo's normalization equals airbench's to four decimals
+(tests/test_cifar10.py), so inputs are not converted.
+"""
 
 import torch
 from torch import nn

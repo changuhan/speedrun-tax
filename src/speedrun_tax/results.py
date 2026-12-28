@@ -55,13 +55,13 @@ def read_rows(path: Path = RESULTS) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def append_row(row: dict, path: Path = RESULTS) -> None:
-    """Append one row in the header's column order; a new file gets the header first."""
+def append_row(row: dict, path: Path = RESULTS, fields: list[str] = FIELDS) -> None:
+    """Append one row in the order of `fields`; a new file gets the header first."""
     path = Path(path)
     is_new = not path.exists()
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        writer = csv.DictWriter(f, fieldnames=fields)
         if is_new:
             writer.writeheader()
         writer.writerow(row)
