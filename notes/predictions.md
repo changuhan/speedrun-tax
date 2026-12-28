@@ -75,5 +75,5 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 ## 2026-12-28 — airbench94 on 10 seeds
 - H: Over seeds 0-9, the mean clean accuracy will match the paper: 93.25% with TTA off and 94.01% with TTA on, because this is the same training code and the same data. Only the GPU and the PyTorch version differ.
 - Test: the mean of acc and the mean of acc_tta over the 10 rows of results/airbench94_runs.csv. Supported if the first is between 93.05% and 93.45% and the second is between 93.81% and 94.21%. Wrong otherwise.
-- Result:
-- Verdict:
+- Result: seeds 0-9 on an RTX A5000 (commit 0ee719b): mean acc 93.23% (SD 0.15), mean acc_tta 93.98% (SD 0.10). The paper reports 93.25% and 94.01%.
+- Verdict: supported. Both means are inside their ranges, 0.02 and 0.03 points below the paper.
