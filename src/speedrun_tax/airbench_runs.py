@@ -23,9 +23,9 @@ def run_seeds(seeds, train_fn, csv_path="results/airbench94_runs.csv", ckpt_dir=
             "device": next(model.parameters()).device.type,
             "torch_version": torch.__version__,
             "seed": seed,
-            "acc": acc,
-            "acc_tta": acc_tta,
-            "seconds": seconds
+            "acc": round(acc, 4),
+            "acc_tta": round(acc_tta, 4),
+            "seconds": round(seconds, 2)
         }
         append_row(row, csv_path, fields=list(row))
 
