@@ -70,3 +70,10 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 - Test: the clean row and the mean of the 95 CIFAR-10-C rows of the new resnet18aug-s0 run. Supported if clean is between 82% and 88% and c_mean is between 77% and 83%. Wrong otherwise. If clean is 93% or higher, the reason is wrong too. One seed, so differences under about 3 points are not tested.
 - Result: resnet18aug-s0-20261226-094437 on an RTX A5000 (commit 49881f7): clean 0.9351, c_mean 0.7235. Seeds 1 and 2 were not part of the test: clean 0.9354 and 0.9367, c_mean 0.7243 and 0.7161.
 - Verdict: wrong on both. Clean came out at 93.51%, above my 82–88% range, and c_mean at 72.35%, below my 77–83% range. Clean is above 93%, so my reason was wrong too: 30 epochs were enough.
+
+
+## 2026-12-28 — airbench94 on 10 seeds
+- H: Over seeds 0-9, the mean clean accuracy will match the paper: 93.25% with TTA off and 94.01% with TTA on, because this is the same training code and the same data. Only the GPU and the PyTorch version differ.
+- Test: the mean of acc and the mean of acc_tta over the 10 rows of results/airbench94_runs.csv. Supported if the first is between 93.05% and 93.45% and the second is between 93.81% and 94.21%. Wrong otherwise.
+- Result:
+- Verdict:
