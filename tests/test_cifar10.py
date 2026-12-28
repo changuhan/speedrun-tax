@@ -2,6 +2,8 @@ import numpy as np
 import pytest
 import torch
 
+from speedrun_tax.models.airbench import CIFAR_MEAN, CIFAR_STD
+
 from speedrun_tax.data.cifar10 import (
     DATA_ROOT,
     channel_mean_std,
@@ -69,3 +71,8 @@ def test_class_counts(cifar):
     test_counts = torch.bincount(cifar["y_test"], minlength=10)
     assert train_counts.tolist() == [5000] * 10
     assert test_counts.tolist() == [1000] * 10
+
+@needs_data
+def test_normalization_matches_airbench(cifar):
+    assert torch.allclose(cifar["mean"], CIFAR_MEAN, atol=1e-4, rtol=0)
+    assert torch.allclose(cifar["std"], CIFAR_STD, atol=1e-4, rtol=0)
