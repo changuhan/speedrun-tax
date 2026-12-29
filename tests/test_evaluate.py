@@ -9,6 +9,7 @@ from speedrun_tax.eval.corruptions import CORRUPTIONS_ALL
 from speedrun_tax.eval.evaluate import build_model, evaluate_checkpoint
 from speedrun_tax.models.mlp import MLP
 from speedrun_tax.models.resnet import ResNet18
+from speedrun_tax.models.airbench import make_net
 from speedrun_tax.results import append_row, read_rows
 from speedrun_tax.train import evaluate_accuracy, pick_device
 
@@ -118,3 +119,18 @@ def test_rows_record_the_device_used(tmp_path, name):
 def test_build_model():
     model = build_model('resnet18', '')
     assert isinstance(model, ResNet18)
+
+def test_airbench94_checkpoint_gets_96_rows(tmp_path):
+    _, data, c_root, _ = make_setup(tmp_path)
+    model = make_net()
+    run_id = "airbench94-s0-20261229-150000"
+    meta = {"run_id": run_id, "arch": "airbench94", "width": "", "epochs": 9.9, "lr": 11.5, "batch_size": 1024, "seed": 0}
+    ckpt = tmp_path / f"{run_id}.pt"
+    save_checkpoint(model, ckpt, meta)
+    results = tmp_path / "results.csv"
+
+    added = evaluate_checkpoint(ckpt, data, results_path=results, root=c_root)
+
+    rows = read_rows(results)
+    assert added == 96  # 1 clean + 95 corruption rows
+    assert {r["tta"] for r in rows} == {"off"}

@@ -15,6 +15,7 @@ from speedrun_tax.models.conv import SimpleConv
 from speedrun_tax.models.logreg import SoftmaxRegression
 from speedrun_tax.models.mlp import MLP
 from speedrun_tax.models.resnet import ResNet18
+from speedrun_tax.models.airbench import make_net
 from speedrun_tax.results import RESULTS, append_row, git_commit, read_rows
 from speedrun_tax.train import evaluate_accuracy, pick_device
 
@@ -30,6 +31,8 @@ def build_model(arch: str, width):
         return SimpleConv(base=int(width))
     elif arch == 'resnet18':
         return ResNet18()
+    elif arch == 'airbench94':
+        return make_net()
     else:
         raise ValueError(f"unknown arch: {arch!r}")
 
