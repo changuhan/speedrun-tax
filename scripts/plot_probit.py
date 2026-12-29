@@ -3,9 +3,11 @@
 Run from the repo root:
     uv run python scripts/plot_probit.py                   # every usable run goes into the fit
     uv run python scripts/plot_probit.py --test-arch conv  # conv runs stay out of the fit; each gets an ER
+    uv run python scripts/plot_probit.py --fit-arch conv resnet18 --name conv_family  # only conv nets in the fit
 
 Writes results/probit_fits_<n>models.csv and figures/probit_<n>models[_test-<arch>].png,
 and with --test-arch also results/er_test-<arch>.csv.
+With --name the first two are results/line_<name>.csv and figures/probit_<name>.png.
 """
 
 import argparse
@@ -55,10 +57,16 @@ def set_percent_ticks(ax) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--test-arch", help="runs of this arch stay out of the fit; each gets an ER against the line")
+    # two new options. nargs="+" takes one or more values and gives a list; an option not given is None.
+    parser.add_argument("--fit-arch", nargs="+", help="only runs of these archs go into the fit")
+    parser.add_argument("--name", help="name for the output files, for example conv_family")
     args = parser.parse_args()
 
     runs = load_runs()
     fit_runs = {k: r for k, r in runs.items() if arch_of(r) != args.test_arch}
+    # keep only the wanted archs. Filter fit_runs, not runs, so test_runs below can still find its arch.
+    if args.fit_arch:
+        fit_runs = {k: r for k, r in fit_runs.items() if arch_of(r) in args.fit_arch}
     test_runs = {k: r for k, r in runs.items() if arch_of(r) == args.test_arch}
     if args.test_arch and not test_runs:
         raise SystemExit(f"no usable runs with arch {args.test_arch!r} (clean + cifar10c rows, not -dirty)")
@@ -69,7 +77,8 @@ def main() -> None:
     for f in fits:
         print(f"{f['corruption']:15s} {f['severity']:3d} {f['n_models']:3d} "
               f"{f['slope']:6.2f} {f['intercept']:6.2f} {f['r']:6.3f}")
-    fits_path = Path(f"results/probit_fits_{len(fit_runs)}models.csv")
+    # with --name the csv is results/line_<name>.csv; without it, the old name.
+    fits_path = Path(f"results/line_{args.name}.csv" if args.name else f"results/probit_fits_{len(fit_runs)}models.csv")
     write_csv(fits_path, fits)
     saved = [fits_path]
 
@@ -142,8 +151,11 @@ def main() -> None:
                    title=f"slopes: {first.replace('_', ' ')}" if len(corruptions) > 1 else None, title_fontsize=8)
     fig.suptitle(f"Accuracy on the line: fit on {len(fit_runs)} standard models, one line per severity"
                  + (f", {args.test_arch} as test points" if test_list else ""), x=0.01, ha="left")
-    fig.tight_layout()
-    fig_path = Path(f"figures/probit_{len(fit_runs)}models" + (f"_test-{args.test_arch}" if test_list else "") + ".png")
+    # leave the top 2% of the figure for the title, which used to overlap the first panel's name.
+    fig.tight_layout(rect=[0, 0, 1, 0.98])
+    # the same choice as FIX 3, for the figure's name.
+    fig_name = args.name if args.name else f"{len(fit_runs)}models"
+    fig_path = Path(f"figures/probit_{fig_name}" + (f"_test-{args.test_arch}" if test_list else "") + ".png")
     fig_path.parent.mkdir(exist_ok=True)
     fig.savefig(fig_path, dpi=150)
     plt.close(fig)
