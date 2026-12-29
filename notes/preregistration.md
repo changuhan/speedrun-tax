@@ -90,3 +90,6 @@ Question 2. The same interval for A minus B, and for A minus C.
 ## Amendments
 
 - 2026-12-29, before any airbench94 model was scored on CIFAR-10-C. The first push (1b6ef93) still had open fields. Filled in: the commit of the line, 10 ResNet-18 seeds, 0.3 points for matched clean accuracy, and 1.0 point for the smallest tax that matters. Added: the new fit on 16 runs, the corruptions in each kind, and the limit about label smoothing.
+- 2026-12-29, still before any airbench94 model was scored on CIFAR-10-C. Two facts about the training data were missing. No question, hypothesis or decision rule changes.
+  - airbench94 trains on all 50,000 training images. The standard models train on 45,000, because 5,000 are held out for validation. So question 1 also compares two amounts of training data. The line corrects for clean accuracy, but not for anything else that the extra images change.
+  - The 5,000 held-out images are used only to choose the learning rate and the epochs of B and C. Their final runs train on all 50,000 images, like A, so question 2 does not have this problem.
