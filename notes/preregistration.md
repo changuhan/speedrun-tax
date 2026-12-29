@@ -7,7 +7,7 @@ After this file is pushed, nothing above "Amendments" changes. Later changes go 
 
 - Clean accuracy of the 10 airbench94 checkpoints (seeds 0-9, commit 0ee719b): mean 93.23% with TTA off, SD 0.15.
 - CIFAR-10-C scores of 9 standard models: conv32, conv32 with augmentation and ResNet-18, 3 seeds each.
-- The 95 lines fitted on those 9 models: `results/line_conv_family.csv`, commit TODO 1.
+- The 95 lines fitted on those 9 models: `results/line_conv_family.csv`, commit 700baf6.
 - Not seen: any CIFAR-10-C score of any airbench94 model. `results/results.csv` has no airbench94 row.
 
 ## 2. Questions and hypotheses
@@ -31,14 +31,14 @@ Question 2. If there is a gap, do the speed tricks cause it?
 
 | Group | Recipe | Seeds |
 | --- | --- | --- |
-| Standard models, for the line | conv32; conv32 with augmentation; ResNet-18 | 3; 3; TODO 5 |
+| Standard models, for the line | conv32; conv32 with augmentation; ResNet-18 | 3; 3; 10 |
 | A: airbench94 | all tricks on, 9.9 epochs | 10 (0-9), already trained |
 | B: tricks off | the same network with whitening, identity init, scalebias, Lookahead and alternating flip off, 45 epochs | 10 (0-9) |
 | C: only whitening off | the same network | 10 (0-9) |
 
 - airbench94 runs never enter the line.
 - The learning rate of B and C, and the epochs of C, are chosen on 5,000 held-out training images, never on the test set or CIFAR-10-C.
-- The mean clean accuracy of B and of C must be within TODO 6 points of A. If it is not, change the epochs and train again before reading any CIFAR-10-C score of B or C.
+- The mean clean accuracy of B and of C must be within 0.3 points of A. If it is not, change the epochs and train again before reading any CIFAR-10-C score of B or C.
 
 Standard runs in the line today: conv32-s0-20261225-034216, conv32-s1-20261225-034749, conv32-s2-20261225-035005, conv32aug-s0-20261225-034349, conv32aug-s1-20261225-034917, conv32aug-s2-20261225-035128, resnet18aug-s0-20261226-094437, resnet18aug-s1-20261226-100521, resnet18aug-s2-20261226-102137.
 
@@ -48,7 +48,7 @@ Question 1. Take the mean primary number of A minus the mean primary number of t
 
 - Tax: the whole interval is below 0.
 - More robust: the whole interval is above 0.
-- No tax that matters: the interval includes 0, and its lower end is above minus TODO 7 points.
+- No tax that matters: the interval includes 0, and its lower end is above minus 1.0 points.
 - Undecided: anything else.
 
 The ResNet-18 runs are in this comparison because they set the line near 93% clean, so their spread is the line's uncertainty there.
@@ -67,12 +67,16 @@ Question 2. The same interval for A minus B, and for A minus C.
 ## 7. Sample size
 
 - 10 seeds each for A, B and C.
-- ResNet-18: TODO 5 seeds. With 3 seeds the interval of question 1 will be about +-1.2 points; with 10 seeds, about +-0.5.
-- Any new ResNet-18 seed uses the recipe of seeds 0-2 and is trained before any airbench94 CIFAR-10-C score is read.
+- ResNet-18: 10 seeds. With 3 seeds the interval of question 1 will be about +-1.2 points; with 10 seeds, about +-0.5.
+- Any new ResNet-18 seed uses the recipe of seeds 0-2 and is trained before any airbench94 CIFAR-10-C score is read. The line is then fitted again on all 16 standard runs.
 
 ## 8. Secondary analyses (they cannot change the verdict)
 
-- Mean ER for each kind of corruption: noise, blur, weather and digital.
+- Mean ER for each kind of corruption. H3 expects A minus C to be most negative for noise.
+  - noise: gaussian_noise, shot_noise, impulse_noise
+  - blur: defocus_blur, glass_blur, motion_blur, zoom_blur
+  - weather: snow, frost, fog, brightness
+  - digital: contrast, elastic_transform, pixelate, jpeg_compression
 - A minus B on each slice in plain accuracy, without the line.
 - All 95 slices instead of 75, and TTA on.
 
@@ -81,7 +85,8 @@ Question 2. The same interval for A minus B, and for A minus C.
 - The standard models sit at only two places on the clean axis (66-69% and 93.5-93.7%), so a high r does not show that the relation is straight in between.
 - 19 of the 95 lines slope down: there, models with better clean accuracy do worse.
 - airbench94 and ResNet-18 are different networks, so question 1 alone cannot blame the tricks. Question 2 can.
+- A, B and C all use label smoothing 0.2 and ResNet-18 does not, so question 2 does not test label smoothing.
 
 ## Amendments
 
-None yet.
+- 2026-12-29, before any airbench94 model was scored on CIFAR-10-C. The first push (1b6ef93) still had open fields. Filled in: the commit of the line, 10 ResNet-18 seeds, 0.3 points for matched clean accuracy, and 1.0 point for the smallest tax that matters. Added: the new fit on 16 runs, the corruptions in each kind, and the limit about label smoothing.
