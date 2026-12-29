@@ -11,11 +11,11 @@ import torch
 
 from speedrun_tax.checkpoint import load_checkpoint
 from speedrun_tax.eval.corruptions import C_ROOT, evaluate_all
+from speedrun_tax.models.airbench import make_net
 from speedrun_tax.models.conv import SimpleConv
 from speedrun_tax.models.logreg import SoftmaxRegression
 from speedrun_tax.models.mlp import MLP
 from speedrun_tax.models.resnet import ResNet18
-from speedrun_tax.models.airbench import make_net
 from speedrun_tax.results import RESULTS, append_row, git_commit, read_rows
 from speedrun_tax.train import evaluate_accuracy, pick_device
 

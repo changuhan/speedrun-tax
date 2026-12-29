@@ -7,9 +7,9 @@ import torch
 from speedrun_tax.checkpoint import save_checkpoint
 from speedrun_tax.eval.corruptions import CORRUPTIONS_ALL
 from speedrun_tax.eval.evaluate import build_model, evaluate_checkpoint
+from speedrun_tax.models.airbench import make_net
 from speedrun_tax.models.mlp import MLP
 from speedrun_tax.models.resnet import ResNet18
-from speedrun_tax.models.airbench import make_net
 from speedrun_tax.results import append_row, read_rows
 from speedrun_tax.train import evaluate_accuracy, pick_device
 

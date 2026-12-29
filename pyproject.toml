@@ -1,7 +1,7 @@
 [project]
 name = "speedrun-tax"
 version = "0.1.0"
-description = "Add your description here"
+description = "Does airbench94's fast CIFAR-10 training cost robustness to corrupted images?"
 readme = "README.md"
 authors = [
     { name = "WilliamHan011202", email = "han.chang@northeastern.edu" }
@@ -27,3 +27,6 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
+
+[tool.ruff]
+extend-exclude = ["src/speedrun_tax/third_party"]  # copied code stays as its author wrote it

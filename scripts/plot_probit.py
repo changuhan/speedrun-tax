@@ -153,7 +153,7 @@ def main() -> None:
                  + (f", {args.test_arch} as test points" if test_list else ""), x=0.01, ha="left")
     # leave the top 2% of the figure for the title, which used to overlap the first panel's name.
     fig.tight_layout(rect=[0, 0, 1, 0.98])
-    # the same choice as FIX 3, for the figure's name.
+    # with --name the figure is figures/probit_<name>.png; without it, the old name.
     fig_name = args.name if args.name else f"{len(fit_runs)}models"
     fig_path = Path(f"figures/probit_{fig_name}" + (f"_test-{args.test_arch}" if test_list else "") + ".png")
     fig_path.parent.mkdir(exist_ok=True)
