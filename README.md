@@ -1,13 +1,13 @@
 # speedrun-tax
 
-[airbench94](https://github.com/KellerJordan/cifar10-airbench) trains a CIFAR-10 model to 94% test accuracy in a few seconds on one GPU. This project asks whether its speed tricks cost something that clean accuracy does not show: robustness (CIFAR-10-C, CIFAR-10.1), calibration (ECE, NLL, Brier) or seed-to-seed stability, compared with standard training at the same clean accuracy.
+[airbench94](https://github.com/KellerJordan/cifar10-airbench) trains a CIFAR-10 model to 94% test accuracy in a few seconds on one GPU. This project asks whether its speed tricks cost something that clean accuracy does not show: robustness to corrupted images (CIFAR-10-C), compared with standard training at the same clean accuracy. CIFAR-10-C is the only robustness test so far. CIFAR-10.1 and calibration may come later.
 
 ## Method
 
 1. Train a ladder of standard models: logistic regression → MLP → CNN → ResNet-18.
-2. For each shift (corruption × severity), fit a line through the standard models in probit space: shifted accuracy against clean accuracy ("accuracy on the line", Miller et al. 2021).
+2. For each shift (corruption × severity), fit a line through the standard conv nets (conv32 and ResNet-18) in probit space: shifted accuracy against clean accuracy ("accuracy on the line", Miller et al. 2021).
 3. Effective robustness (ER) = a model's shifted accuracy minus what the line predicts from its clean accuracy.
-4. Measure airbench94's ER over 10 seeds. Then train the same network with all five training tricks off, and with only whitening off, to see whether the tricks cause the gap. The hypotheses and the decision rules were fixed before the first score: [notes/preregistration.md](notes/preregistration.md).
+4. Measure airbench94's ER over 10 seeds. Then train the same network with all five training tricks off, and with only whitening off, to see whether the tricks cause the gap. The hypotheses and the decision rules were fixed before any airbench94 model was scored on CIFAR-10-C: [notes/preregistration.md](notes/preregistration.md).
 
 ## Status, 29 December 2026
 
@@ -29,12 +29,14 @@
 
 ```
 src/speedrun_tax/   data, models, train.py, eval (CIFAR-10-C), analysis (probit line, ER)
-scripts/            train_ladder.py, evaluate.py, run_airbench.py, plot_probit.py, sweep.sh
+scripts/            train_ladder.py, evaluate.py, run_airbench.py, pod_resnet18_seeds.sh, plot_probit.py, sweep.sh
 tests/              pytest
 results/            results.csv (one row per run and eval set), sweep logs, line fits, ER
 figures/            plots
-notes/              preregistration.md, predictions.md (hypotheses, committed before the run), lr_sweep.md, gpu_log.md
+notes/              preregistration.md, predictions.md (hypotheses and verdicts), lr_sweep.md, gpu_log.md
 ```
+
+In `src/speedrun_tax/`, `third_party/airbench94.py` and the network in `models/airbench.py` are Keller Jordan's code (MIT license). Three lines of the first file are changed: the data folder (two lines) and the return value.
 
 ## Run
 
@@ -50,7 +52,7 @@ uv run python scripts/plot_probit.py --fit-arch conv resnet18 --name conv_family
 uv run python scripts/run_airbench.py --seeds 0 1 2
 ```
 
-`sweep.sh` tries five learning rates on the validation split. `--final` saves a checkpoint and scores it on the clean test set, fog and gaussian_noise. `evaluate.py` adds the other 17 corruptions. `plot_probit.py` then fits the line on the conv nets. `run_airbench.py` needs a CUDA GPU.
+`sweep.sh` tries five learning rates on the validation split. `--final` saves a checkpoint and scores it on the clean test set, fog and gaussian_noise. `evaluate.py` adds the other 17 corruptions. `plot_probit.py` then fits the line on the conv nets. `run_airbench.py` needs a CUDA GPU. `pod_resnet18_seeds.sh` trains and scores ResNet-18 seeds 3-9 on a GPU pod, with the recipe of seeds 0-2.
 
 The figure above is from 17 December, with one conv32 run. `uv run python scripts/plot_probit.py --fit-arch logreg mlp --test-arch conv` draws it again with all six.
 
@@ -58,7 +60,7 @@ The figure above is from 17 December, with one conv32 run. `uv run python script
 
 - The learning rates of logreg, the MLPs and conv32 were picked on a validation split (5,000 images held out from train), never on test or corrupted data. ResNet-18 uses a common CIFAR-10 recipe without a sweep, and airbench94 uses its author's settings.
 - The standard models train on 45,000 images, because 5,000 are held out. airbench94 trains on all 50,000.
-- Each hypothesis is committed in `notes/predictions.md` before the run that tests it.
+- Each hypothesis is committed in `notes/predictions.md` or `notes/preregistration.md` before the run that tests it. Two early entries broke this rule: the data check of 14 December was committed together with its result, and the MLP widths of 15 December had no hypothesis.
 - Runs from uncommitted code are tagged `-dirty` and left out of the analysis.
 
 ## References

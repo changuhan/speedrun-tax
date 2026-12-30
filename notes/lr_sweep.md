@@ -21,6 +21,8 @@ Chosen: logreg lr = 0.003, mlp256 lr = 0.03. Neither is at the edge of the grid,
 - logreg 0.001, 0.003 and 0.01 are within 0.4 points of each other. The standard error of val acc on 5,000 images is about 0.7 points, so these three are a tie. The rule picks 0.003.
 - My first logreg --final run used lr 0.03 by mistake. Its row stays in results.csv (run_id logreg-s0-20261215-191307). The logreg ladder row is the lr 0.003 run.
 
+| arch | lr | val acc | last epoch loss |
+| --- | --- | --- | --- |
 | mlp64 | 0.001 | 0.3628 | 1.8265 |
 | mlp64 | 0.003 | 0.4146 | 1.6660 |
 | mlp64 | 0.01 | 0.4714 | 1.4928 |
