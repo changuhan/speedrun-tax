@@ -1,60 +1,86 @@
 # speedrun-tax
 
-[airbench94](https://github.com/KellerJordan/cifar10-airbench) trains a CIFAR-10 model to 94% test accuracy in a few seconds on one GPU. This project asks whether its speed tricks cost something that clean accuracy does not show: robustness to corrupted images (CIFAR-10-C), compared with standard training at the same clean accuracy. CIFAR-10-C is the only robustness test so far. CIFAR-10.1 and calibration may come later.
+[airbench94](https://github.com/KellerJordan/cifar10-airbench) trains a CIFAR-10 model to 94% test accuracy in a few seconds on one GPU. This project asks whether that speed has a hidden cost: is the fast model worse on corrupted images (CIFAR-10-C) than a standard model with the same clean accuracy?
+
+**Answer so far: yes, and the cost is in noise.** At the same clean accuracy, airbench94 is 4.1 percentage points less accurate than ResNet-18 on the 15 corruptions together (95% interval 3.6 to 4.7, 10 seeds each). On noise alone it is 25 points less accurate. On blur and weather it is 1 to 2 points more accurate. Whether the speed tricks cause this is still open: that is question 2.
+
+<img src="figures/noise_example.png" width="760" alt="A photo of a ship, clean and with two kinds of weak noise. Both models reach 93% on clean images. With noise, airbench94 falls to 48% and 43%, ResNet-18 only to 76% and 82%.">
+
+One test image, clean and with the weakest noise in CIFAR-10-C. The bars show the accuracy on all 10,000 test images.
+
+## Question 1: is there a robustness tax? (30 December 2026)
+
+| Test images | airbench94 | ResNet-18 | Gap at the same clean accuracy | 95% interval |
+|---|---|---|---|---|
+| clean | 93.2% | 93.5% | | |
+| all 15 corruptions | 67.1% | 71.5% | **-4.1 points** | -4.7 to -3.6 |
+| noise | 27.7% | 52.7% | -25.1 points | -27.2 to -22.9 |
+| blur | 71.1% | 69.2% | +2.0 points | +1.0 to +3.0 |
+| weather | 83.8% | 82.9% | +1.2 points | +0.8 to +1.6 |
+| digital | 76.1% | 76.4% | +0.0 points | -0.3 to +0.3 |
+
+- **Verdict: tax.** The rule was fixed before any airbench94 model was scored on CIFAR-10-C: it is a tax if the whole 95% interval is below 0. The plan is in [notes/preregistration.md](notes/preregistration.md) and is registered on [OSF](https://osf.io/fpn9j).
+- The plan predicted a gap of about 2 points. The measured gap is about twice as large.
+- The whole gap comes from noise. Outside noise, the only large loss is contrast (9 points), and gains on the other digital corruptions make up for it.
+- All scores are without test-time augmentation. airbench94 reaches 93.23% clean accuracy without it (paper: 93.25%) and 93.98% with it (paper: 94.01%).
+
+<img src="figures/gap_by_corruption.png" width="760" alt="The gap for each of the 15 corruptions. The three kinds of noise are 23 to 29 points below zero and contrast is 9 points below zero. The others are between 3 points below and 6 points above zero.">
+
+Each dot is one corruption, averaged over its 5 severities. The bars around the dots are 95% intervals. The split into four kinds was planned. The split into 15 single corruptions was not.
+
+## What this does not show yet
+
+- **The cause.** airbench94 and ResNet-18 are different networks, so the gap can come from the network or from the training tricks (whitening, identity init, scalebias, Lookahead and alternating flip). Question 2 tests this: train the same network with all five tricks off, and with only whitening off.
+- **That whitening is to blame.** It is the first suspect, because it makes small differences between neighboring pixels larger, and noise is full of such differences. This is a guess until question 2 is answered.
+- **Other standard networks.** ResNet-18 is the only one near 93% so far. With another network the gap can be smaller or larger. VGG-16 is planned.
+- **Other shifts.** CIFAR-10-C is the only robustness test so far. CIFAR-10.1 and calibration may come later.
 
 ## Method
 
-1. Train a ladder of standard models: logistic regression → MLP → CNN → ResNet-18.
-2. For each shift (corruption × severity), fit a line through the standard conv nets (conv32 and ResNet-18) in probit space: shifted accuracy against clean accuracy ("accuracy on the line", Miller et al. 2021).
-3. Effective robustness (ER) = a model's shifted accuracy minus what the line predicts from its clean accuracy.
-4. Measure airbench94's ER over 10 seeds. Then train the same network with all five training tricks off, and with only whitening off, to see whether the tricks cause the gap. The hypotheses and the decision rules were fixed before any airbench94 model was scored on CIFAR-10-C: [notes/preregistration.md](notes/preregistration.md).
+1. Train standard conv nets: 6 runs of a small network (conv32, 66-69% clean accuracy) and 10 runs of ResNet-18 (93.5%).
+2. One corruption at one severity is a slice. There are 75 slices: 15 corruptions x 5 severities. For each slice, fit a line through the 16 runs: accuracy on the slice against clean accuracy, both in probit units ("accuracy on the line", Miller et al. 2021). The lines are in `results/line_conv_family.csv`.
+3. Effective robustness (ER) = a model's accuracy on a slice minus what the line predicts from its clean accuracy.
+4. Gap = mean ER of airbench94 minus mean ER of ResNet-18. The 95% interval (Welch) comes from the spread between seeds.
 
-## Status, 29 December 2026
-
-| Model | Seeds | Clean accuracy | CIFAR-10-C, mean of 75 slices |
-|---|---|---|---|
-| conv32 | 3 | 68.5% | 59.0% |
-| conv32, crop and flip | 3 | 67.5% | 56.2% |
-| ResNet-18, 30 epochs | 3 | 93.6% | 71.3% |
-| airbench94 | 10 | 93.2% | not scored yet |
-
-- The 75 slices are the 15 benchmark corruptions at 5 severities. The line is fitted on the 9 standard runs in the table: `results/line_conv_family.csv`.
-- airbench94 matches its paper over 10 seeds: 93.23% without test-time augmentation (paper: 93.25%) and 93.98% with it (paper: 94.01%).
-- First out-of-sample test: a line fit on logreg + 3 MLPs predicts conv32 under light fog, but not under Gaussian noise, where conv32 falls up to 13.8 points below it. So the line for airbench94 has to be fit on conv-family models. Details in `notes/predictions.md`.
-- Next: 7 more ResNet-18 seeds, the line on 16 runs, then airbench94 on CIFAR-10-C.
-
-![conv32 against the line fit on logreg and MLPs](figures/probit_4models_test-conv.png)
+Logistic regression and three MLPs were trained first. They are not in the line, because a line through them misses conv32 by up to 13.8 points under Gaussian noise (`notes/predictions.md`).
 
 ## Layout
 
-```
-src/speedrun_tax/   data, models, train.py, eval (CIFAR-10-C), analysis (probit line, ER)
-scripts/            train_ladder.py, evaluate.py, run_airbench.py, pod_resnet18_seeds.sh, plot_probit.py, sweep.sh
+~~~
+src/speedrun_tax/   data, models, train.py, eval (CIFAR-10-C), analysis (line, ER, verdict)
+scripts/            train_ladder.py, sweep.sh, pod_resnet18_seeds.sh, run_airbench.py,
+                    evaluate.py, plot_probit.py, verdict.py, plot_question1.py
 tests/              pytest
-results/            results.csv (one row per run and eval set), sweep logs, line fits, ER
+results/            results.csv (one row per run and eval set), verdict_q1.txt, line fits, sweeps
 figures/            plots
-notes/              preregistration.md, predictions.md (hypotheses and verdicts), lr_sweep.md, gpu_log.md
-```
+notes/              preregistration.md, predictions.md (hypotheses and verdicts), lr_sweep.md,
+                    gpu_log.md
+~~~
 
 In `src/speedrun_tax/`, `third_party/airbench94.py` and the network in `models/airbench.py` are Keller Jordan's code (MIT license). Three lines of the first file are changed: the data folder (two lines) and the return value.
 
 ## Run
 
-CIFAR-10 downloads on first use. Get CIFAR-10-C from [Zenodo](https://zenodo.org/records/2535967) and unpack it to `data/CIFAR-10-C/`.
+To check the verdict you need no GPU and no data, because all scores are in `results/results.csv`:
 
-```bash
+~~~bash
 uv sync
+uv run python scripts/verdict.py
+~~~
+
+To train and score the models again, get CIFAR-10-C from [Zenodo](https://zenodo.org/records/2535967) and unpack it to `data/CIFAR-10-C/`. CIFAR-10 downloads on first use.
+
+~~~bash
 uv run pytest
 bash scripts/sweep.sh conv 32
 uv run python scripts/train_ladder.py --arch conv --width 32 --lr 0.1 --final
+uv run python scripts/run_airbench.py --seeds 0 1 2
 uv run python scripts/evaluate.py checkpoints/<run_id>.pt
 uv run python scripts/plot_probit.py --fit-arch conv resnet18 --name conv_family
-uv run python scripts/run_airbench.py --seeds 0 1 2
-```
+uv run python scripts/plot_question1.py
+~~~
 
-`sweep.sh` tries five learning rates on the validation split. `--final` saves a checkpoint and scores it on the clean test set, fog and gaussian_noise. `evaluate.py` adds the other 17 corruptions. `plot_probit.py` then fits the line on the conv nets. `run_airbench.py` needs a CUDA GPU. `pod_resnet18_seeds.sh` trains and scores ResNet-18 seeds 3-9 on a GPU pod, with the recipe of seeds 0-2.
-
-The figure above is from 17 December, with one conv32 run. `uv run python scripts/plot_probit.py --fit-arch logreg mlp --test-arch conv` draws it again with all six.
+`sweep.sh` tries five learning rates on the validation split. `--final` saves a checkpoint. `run_airbench.py` needs a CUDA GPU. `evaluate.py` scores a checkpoint on the clean test set and all 19 corruptions. `plot_probit.py` fits the lines. `plot_question1.py` prints the table above and draws both figures. `pod_resnet18_seeds.sh` trains and scores ResNet-18 seeds 3-9 on a GPU pod, with the recipe of seeds 0-2.
 
 ## Rules
 
