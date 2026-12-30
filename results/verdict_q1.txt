@@ -1,0 +1,6 @@
+95 lines, fitted on 16 standard runs
+conv       n= 6  +1.49  -1.33  +1.54  -0.85  +0.50  -1.32
+resnet18   n=10  +0.07  +0.10  -0.85  -0.69  -0.31  +0.31  +1.18  +0.34  -0.29  +0.08
+airbench94 n=10  -4.60  -3.42  -4.95  -5.24  -4.49  -3.76  -3.93  -4.27  -3.10  -3.73
+airbench94 minus ResNet-18: -4.14 points, 95% interval -4.74 to -3.55
+verdict: tax
