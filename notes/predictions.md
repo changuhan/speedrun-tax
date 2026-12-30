@@ -77,3 +77,9 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 - Test: the mean of acc and the mean of acc_tta over the 10 rows of results/airbench94_runs.csv. Supported if the first is between 93.05% and 93.45% and the second is between 93.81% and 94.21%. Wrong otherwise.
 - Result: seeds 0-9 on an RTX A5000 (commit 0ee719b): mean acc 93.23% (SD 0.15), mean acc_tta 93.98% (SD 0.10). The paper reports 93.25% and 94.01%.
 - Verdict: supported. Both means are inside their ranges, 0.02 and 0.03 points below the paper.
+
+## 2026-12-30 - Question 1: does airbench94 pay a robustness tax?
+- H: H1 in notes/preregistration.md. airbench94 will score about 2 points below the line on the mean of the 75 slices.
+- Test: the decision rule in section 5 of notes/preregistration.md, registered before scoring (https://osf.io/fpn9j).
+- Result: 10 airbench94 runs, scored at commit 1d3c8e7. airbench94 minus ResNet-18 = -4.14 points, 95% interval -4.74 to -3.55. By kind: noise -25.1, blur +2.0, weather +1.2, digital 0.0.
+- Verdict: tax. After the experiments, we found that airbench94 scored about 4.14 percentage points below ResNet-18 on CIFAR-10-C at the same clean accuracy, about twice the gap we predicted. All of this gap came from the noise corruptions. We currently hypothesize that whitening is responsible: it amplifies the differences between neighboring pixels that noise creates. The model never saw noise in training, so it may mistake these false differences for real edges. We cannot claim this yet, because airbench94 and ResNet-18 are different networks. Group C, the same network without whitening, will test it.
