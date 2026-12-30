@@ -101,3 +101,9 @@ Question 2. The same interval for A minus B, and for A minus C.
   - Scoring device: the airbench94 checkpoints are scored on a Mac (`mps` or `cpu`, float32), not on the GPU that trained them. The 0.1-point check in section 6 guards this.
   - Code for the verdict: `scripts/verdict.py` computes the primary numbers, the interval and the verdict. It is pushed before the first airbench94 model is scored.
   - Planned check of the line: after the verdict of question 1, I will train VGG-16 with batch norm (3 seeds) with the ResNet-18 recipe and report its ER. This does not change the verdict of question 1.
+- 2026-12-30, second entry, still before any airbench94 model was scored on CIFAR-10-C. It adds reasons, limits and one extra check that were missing. No question, hypothesis or decision rule changes.
+  - New data: ResNet-18 seeds 3-9 are trained and scored, and the line is fitted again on all 16 standard runs (`results/line_conv_family.csv`). I had these results when I pushed this entry.
+  - Why 15 corruptions: they are the benchmark set of Hendrycks and Dietterich (2019, arXiv 1903.12261), who also made CIFAR-10-C. The other 4 are the extra corruptions that they give for validation. All 95 slices stay a secondary analysis.
+  - Limit of question 2: B trains for 45 epochs and A for 9.9. The learning rate of B and C, and the epochs of C, can also differ from A. So A minus B and A minus C compare whole recipes at the same clean accuracy. They do not separate the tricks from the training time.
+  - Epochs of B and C: I will report every number of epochs that I try, not only the last one.
+  - Extra check for question 1 (it cannot change the verdict): a bootstrap. Resample the seeds within each group (conv32, conv32 with augmentation, ResNet-18, airbench94), fit the lines again and compute A minus ResNet-18 again, 10,000 times. The Welch interval takes the fitted line as given; this check does not.
