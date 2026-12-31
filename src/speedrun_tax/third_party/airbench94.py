@@ -21,6 +21,7 @@ import torch.nn.functional as F
 import torchvision
 import torchvision.transforms as T
 from speedrun_tax.models.airbench import whitening_off
+from speedrun_tax.airbench_runs import split_loader
 
 torch.backends.cudnn.benchmark = True
 
@@ -40,6 +41,7 @@ hyp = {
     'opt': {
         'train_epochs': 9.9,
         'batch_size': 1024,
+        'held_out': False,
         'lr': 11.5,                 # learning rate per 1024 examples
         'momentum': 0.85,
         'weight_decay': 0.0153,     # weight decay per 1024 examples (decoupled from learning rate)
@@ -366,6 +368,8 @@ def main(run):
     loss_fn = nn.CrossEntropyLoss(label_smoothing=hyp['opt']['label_smoothing'], reduction='none')
     test_loader = CifarLoader('data', train=False, batch_size=2000)
     train_loader = CifarLoader('data', train=True, batch_size=batch_size, aug=hyp['aug'])
+    if hyp['opt']['held_out']:
+        split_loader(train_loader, test_loader)
     if run == 'warmup':
         # The only purpose of the first run is to warmup, so we can use dummy data
         train_loader.labels = torch.randint(0, 10, size=(len(train_loader.labels),), device=train_loader.labels.device)

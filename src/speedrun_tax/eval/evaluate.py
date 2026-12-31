@@ -31,7 +31,7 @@ def build_model(arch: str, width):
         return SimpleConv(base=int(width))
     elif arch == 'resnet18':
         return ResNet18()
-    elif arch == 'airbench94':
+    elif arch.startswith('airbench94'):
         return make_net()
     else:
         raise ValueError(f"unknown arch: {arch!r}")
