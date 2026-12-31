@@ -114,3 +114,4 @@ Question 2. The same interval for A minus B, and for A minus C.
   - Learning rate of c: 6, 9, 11.5 at 16 epochs, 3 seeds each. The best mean wins.
   - Epochs of c: 10, 12, 14, 16, 18, 20, 25, and 30, 5 seeds each. The mean closest to A wins.
   - Extra group: c with the settings of a (lr 11.5, 9.9 epochs, 10 seeds, all 50,000 images). Only whitening differs from A, but the clean accuracy can differ too.
+  - A is trained again on the same 45,000 images (9.9 epochs, 10 seeds). If the winner is the lowest or highest value of a list, I also try the next value beyond it. 
