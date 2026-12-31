@@ -86,6 +86,6 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 
 ## 2026-12-31 - Question 2, whitening only: does turning it off close the gap?
 - H: H3 in notes/preregistration.md. Turning off only whitening will close about half of the gap.
-- Test: the decision rule in section 5 of notes/preregistration.md. The comparison code (c54d6b8) was pushed before the run.
+- Test: the decision rule in section 5 of notes/preregistration.md. The comparison code (c54d6b8) was pushed before we read the scores.
 - Result: 10 runs of C, scored at commit fee2060. A minus C = -6.80 points, 95% interval -7.30 to -6.31. By kind: noise -35.8, blur +1.3, weather +0.7, digital -0.7.
 - Verdict: H3 is partially supported. To make the comparison fair, we first tuned the learning rate and epochs of C on held-out training images, so that A and C had about the same clean accuracy (93.23% and 93.01%). A scored 6.80 points below C, and the whole 95% interval is below 0. Almost all of the difference came from the noise, as we predicted in notes/preregistration.md. Though, turning off whitening closed the whole gap, but we do not know yet which part causes the tax! Whitening filters or frozen layer or both?
