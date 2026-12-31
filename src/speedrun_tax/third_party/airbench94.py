@@ -20,6 +20,7 @@ from torch import nn
 import torch.nn.functional as F
 import torchvision
 import torchvision.transforms as T
+from speedrun_tax.models.airbench import whitening_off
 
 torch.backends.cudnn.benchmark = True
 
@@ -57,6 +58,7 @@ hyp = {
             'block3': 256,
         },
         'batchnorm_momentum': 0.6,
+        'whiten': True,
         'scaling_factor': 1/9,
         'tta_level': 2,         # the level of test-time augmentation: 0=none, 1=mirror, 2=mirror+translate
     },
@@ -370,6 +372,10 @@ def main(run):
     total_train_steps = ceil(len(train_loader) * epochs)
 
     model = make_net()
+
+    if not hyp['net']['whiten']:
+        whitening_off(model)
+
     current_steps = 0
 
     norm_biases = [p for k, p in model.named_parameters() if 'norm' in k and p.requires_grad]
@@ -400,14 +406,16 @@ def main(run):
     # Initialize the whitening layer using training images
     starter.record()
     train_images = train_loader.normalize(train_loader.images[:5000])
-    init_whitening_conv(model[0], train_images)
+    if hyp['net']['whiten']:
+        init_whitening_conv(model[0], train_images)
     ender.record()
     torch.cuda.synchronize()
     total_time_seconds += 1e-3 * starter.elapsed_time(ender)
 
     for epoch in range(ceil(epochs)):
 
-        model[0].bias.requires_grad = (epoch < hyp['opt']['whiten_bias_epochs'])
+        if hyp['net']['whiten']:
+            model[0].bias.requires_grad = (epoch < hyp['opt']['whiten_bias_epochs'])
 
         ####################
         #     Training     #

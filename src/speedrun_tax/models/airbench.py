@@ -104,3 +104,9 @@ def make_net():
         if isinstance(mod, BatchNorm):
             mod.float()
     return net
+
+def whitening_off(net):
+    """Group C: the first conv layer is an ordinary conv"""
+    nn.init.kaiming_uniform_(net[0].weight, a=5**0.5)
+    net[0].weight.requires_grad = True
+    return net
