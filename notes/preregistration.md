@@ -107,6 +107,6 @@ Question 2. The same interval for A minus B, and for A minus C.
   - Limit of question 2: B trains for 45 epochs and A for 9.9. The learning rate of B and C, and the epochs of C, can also differ from A. So A minus B and A minus C compare whole recipes at the same clean accuracy. They do not separate the tricks from the training time.
   - Epochs of B and C: I will report every number of epochs that I try, not only the last one.
   - Extra check for question 1 (it cannot change the verdict): a bootstrap. Resample the seeds within each group (conv32, conv32 with augmentation, ResNet-18, airbench94), fit the lines again and compute A minus ResNet-18 again, 10,000 times. The Welch interval takes the fitted line as given; this check does not.
-  - 2026-12-31, after the verdict of question 1, before any b or c model is trained. Section 4 says only whitening off but does not say what that means. no question in b and c, hypothesis or decision rule changes. 
+  - 2026-12-31, after the verdict of question 1, before any b or c model is trained. Section 4 says only whitening off but does not say what that means. no question, hypothesis or decision rule changes. 
   - Frozen patch-whitening initialization off: the first conv keeps its shape (24 filters, 2*2). its weights start from PyTorch's default init and are trained for all epochs. Its bias starts from zero, as in A, and is trained for all epochs. In C the other four tricks stay on. 
   - Why I do not only unfreeze it: the weights would still start from the whitening values, so whitening would be only half off.
