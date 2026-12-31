@@ -1,11 +1,11 @@
+from types import SimpleNamespace
+
 import torch
 
-from speedrun_tax.airbench_runs import run_seeds
+from speedrun_tax.airbench_runs import run_seeds, split_loader
 from speedrun_tax.checkpoint import load_checkpoint
 from speedrun_tax.models.airbench import make_net
 from speedrun_tax.results import read_rows
-from speedrun_tax.airbench_runs import run_seeds, split_loader
-from types import SimpleNamespace
 
 
 def fake_train(seed):

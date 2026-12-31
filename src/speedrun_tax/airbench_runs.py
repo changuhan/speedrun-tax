@@ -9,6 +9,7 @@ from speedrun_tax.checkpoint import save_checkpoint
 from speedrun_tax.results import append_row, git_commit
 from speedrun_tax.train import split_train_val
 
+
 def split_loader(train_loader, test_loader):
     """Score on 5,000 training images instead of the test set."""
     x_tr, y_tr, x_val, y_val = split_train_val(train_loader.images, train_loader.labels)

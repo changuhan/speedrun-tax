@@ -3,7 +3,8 @@
 import argparse
 
 from speedrun_tax.airbench_runs import run_seeds
-from speedrun_tax.third_party.airbench94 import hyp, main as train_airbench
+from speedrun_tax.third_party.airbench94 import hyp
+from speedrun_tax.third_party.airbench94 import main as train_airbench
 
 
 def main() -> None:
