@@ -93,5 +93,5 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 ## 2027-01-01 - Noise gain: does whitening amplify the noise in the first layer? 
 - H: without whitening, c will amplify noise much less than a: its noise gain will be less than half of a (181). The reason is H3 in notes/preregistration.md. whitening turns up fine details, and the noise with it. 
 - Test: noise_gain on 5,000 clean training images, for the first layer of 10 A runs and 10 C runs.
-- Result:
-- Verdict: 
+- Result: noise gain of A = 181.2 in all 10 runs, C = 2.7 (2.6 to 2.8), C with the settings of A = 2.8 (2.6 to 3.0).
+- Verdict: H is supported. c and c with the settings of a both amplify the noise much less than a, so whitening is what amplifies the noise in the first layer. However, we do not know yet if this amplification causes the tax. We will test it by raising eps in first layer.

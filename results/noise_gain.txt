@@ -1,0 +1,3 @@
+A                 n=10  mean 181.2  from 181.2 to 181.2
+C                 n=10  mean 2.7  from 2.6 to 2.8
+C, settings of A  n=10  mean 2.8  from 2.6 to 3.0
