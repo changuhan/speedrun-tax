@@ -89,3 +89,9 @@ H: On fog and gaussian_noise, the MLP will stay about 11 percentage points ahead
 - Test: the decision rule in section 5 of notes/preregistration.md. The comparison code (c54d6b8) was pushed before we read the scores.
 - Result: 10 runs of C, scored at commit fee2060. A minus C = -6.80 points, 95% interval -7.30 to -6.31. By kind: noise -35.8, blur +1.3, weather +0.7, digital -0.7.
 - Verdict: H3 is partially supported. To make the comparison fair, we first tuned the learning rate and epochs of C on held-out training images, so that A and C had about the same clean accuracy (93.23% and 93.01%). A scored 6.80 points below C, and the whole 95% interval is below 0. Almost all of the difference came from the noise, as we predicted in notes/preregistration.md. Though, turning off whitening closed the whole gap, but we do not know yet which part causes the tax! Whitening filters or frozen layer or both?
+
+## 2027-01-01 - Noise gain: does whitening amplify the noise in the first layer? 
+- H: without whitening, c will amplify noise much less than a: its noise gain will be less than half of a (181). The reason is H3 in notes/preregistration.md. whitening turns up fine details, and the noise with it. 
+- Test: noise_gain on 5,000 clean training images, for the first layer of 10 A runs and 10 C runs.
+- Result:
+- Verdict: 
